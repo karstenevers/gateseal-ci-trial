@@ -1,0 +1,10 @@
+# Registers the gateseal Integration workflow, so a trial/ branch can start it by hand.
+# A run started on a trial/ branch uses that branch's integration.yml, not this file.
+name: Integration
+on: workflow_dispatch
+permissions: {}
+jobs:
+  stub:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Start this workflow on a trial/ branch."

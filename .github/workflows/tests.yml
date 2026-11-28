@@ -1,0 +1,10 @@
+# Registers the gateseal Tests workflow, so a trial/ branch can start it by hand.
+# A run started on a trial/ branch uses that branch's tests.yml, not this file.
+name: Tests
+on: workflow_dispatch
+permissions: {}
+jobs:
+  stub:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Start this workflow on a trial/ branch."
