@@ -1,0 +1,10 @@
+schema = 1
+capabilities = ["hygiene", "secrets"]
+
+[policy]
+source = "bundled"
+release = "2026.11-team-tools"
+
+[ci]
+provider = "github"
+default_branch = "trial/166-consumer"

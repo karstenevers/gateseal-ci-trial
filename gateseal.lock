@@ -1,0 +1,80 @@
+{
+  "choices": {
+    "hygiene": {
+      "exclude": []
+    }
+  },
+  "components": {
+    "pre-commit-hooks": {
+      "hook_ids": [
+        "trailing-whitespace",
+        "end-of-file-fixer",
+        "check-yaml"
+      ],
+      "repository": "https://github.com/pre-commit/pre-commit-hooks",
+      "revision": "3e8a8703264a2f4a69428a0aa4dcb512790b2c8c",
+      "version": "6.0.0"
+    }
+  },
+  "exceptions": {},
+  "gateseal": {
+    "commit": "a44d3534e2c9c407541faee6b31476a26a29d8ce",
+    "repository": "https://github.com/karstenevers/gateseal-ci-trial",
+    "version": "0.3.0"
+  },
+  "inputs_fingerprint": "877876872166ba25a35b19fe8d08b3231dace4f71c366f374aedcd9873ab16cf",
+  "manifest_sha256": "b1ae82a44e798e5939f6a9677a50c4fb86dadfeb9ab5609c14439713dca8307e",
+  "native_artifacts": {
+    "betterleaks": {
+      "minimum_mise": "2026.10.19",
+      "platforms": {
+        "linux-x64": {
+          "executable": "betterleaks",
+          "executable_sha256": "506082605cad984abd6ecf979a5f00fd6d701bc3ab2104a6029b1d068b3e320c",
+          "sha256": "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e",
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz"
+        },
+        "macos-arm64": {
+          "executable": "betterleaks",
+          "executable_sha256": "13ac5109fa85a590c7ba6e7f130311e0c60a2bf582c3aac073176c93b46621a8",
+          "sha256": "ca91eb3b006f15478411f235b5e2712fb15cea74f6701ebadc2364efe0af1403",
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_darwin_arm64.tar.gz"
+        }
+      },
+      "version": "1.10.1"
+    }
+  },
+  "outputs": {
+    ".gateseal/betterleaks-history-report.tmpl": {
+      "encoding": "utf-8",
+      "executable": false,
+      "sha256": "6a78914b3697c6e2a5baa53330b760938a191b367afc428947eb9ca4465c6aa6"
+    },
+    ".gateseal/betterleaks-report.tmpl": {
+      "encoding": "utf-8",
+      "executable": false,
+      "sha256": "e90202b5add329ed4cc8e507dacdda7bbdc9cb72b37aa717a8f31897bf53cdf9"
+    },
+    ".gateseal/betterleaks.toml": {
+      "encoding": "utf-8",
+      "executable": false,
+      "sha256": "7b2e3534592440322a9c5549125a3ce40a9bb38bc44ccc4da3f354b5a9360af0"
+    },
+    ".github/workflows/gateseal.yml": {
+      "encoding": "utf-8",
+      "executable": false,
+      "sha256": "5ae1d9f6f64a6762143f04c79bc6bf7c02fd15abfba24087efe67d7e994917a5"
+    },
+    ".pre-commit-config.yaml": {
+      "encoding": "utf-8",
+      "executable": false,
+      "sha256": "aca99e69b93bac6ed6da1f31cce1b1e9ae3bb353cdb573583bc17cb1ed66b542"
+    }
+  },
+  "policy": {
+    "digest": "sha256:64f149b06f75038b8501fe33e968d30adbf808bf413a518eb9e813b1ae3e0b5d",
+    "kind": "bundled",
+    "release": "2026.11-team-tools"
+  },
+  "schema": 2
+}
