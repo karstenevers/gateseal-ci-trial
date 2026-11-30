@@ -1,0 +1,60 @@
+{
+  "minimum_pre_commit_version": "4.7.0",
+  "repos": [
+    {
+      "hooks": [
+        {
+          "id": "gateseal-check"
+        }
+      ],
+      "repo": "https://github.com/karstenevers/gateseal",
+      "rev": "5ebcf422a1c23f198f7c35414b2a9e5a1ed0e715"
+    },
+    {
+      "hooks": [
+        {
+          "id": "trailing-whitespace",
+          "name": "trim trailing whitespace",
+          "stages": [
+            "pre-commit",
+            "manual"
+          ]
+        },
+        {
+          "id": "end-of-file-fixer",
+          "name": "fix end of files",
+          "stages": [
+            "pre-commit",
+            "manual"
+          ]
+        },
+        {
+          "id": "check-yaml",
+          "name": "check yaml",
+          "stages": [
+            "pre-commit",
+            "manual"
+          ]
+        }
+      ],
+      "repo": "https://github.com/pre-commit/pre-commit-hooks",
+      "rev": "3e8a8703264a2f4a69428a0aa4dcb512790b2c8c"
+    },
+    {
+      "hooks": [
+        {
+          "entry": "mise --no-config exec --deny-env 'http:betterleaks-f4f8f279fa7b[platforms_linux_arm64_url=https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_arm64.tar.gz,platforms_linux_arm64_checksum=sha256:62a63199f9f61a6b5e5a6f58f048493db20fbc8c770014f4d903a4d97886e1bf,platforms_linux_x64_url=https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz,platforms_linux_x64_checksum=sha256:c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e,platforms_macos_arm64_url=https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_darwin_arm64.tar.gz,platforms_macos_arm64_checksum=sha256:ca91eb3b006f15478411f235b5e2712fb15cea74f6701ebadc2364efe0af1403]@1.10.1' -- betterleaks dir --config .gateseal/betterleaks.toml --gitleaks-ignore-path /dev/null --ignore-gitleaks-allow --redact --no-banner --no-color --report-format template --report-template .gateseal/betterleaks-report.tmpl --report-path - --",
+          "id": "betterleaks",
+          "language": "unsupported",
+          "name": "Detect secrets with Betterleaks",
+          "require_serial": true,
+          "stages": [
+            "pre-commit",
+            "manual"
+          ]
+        }
+      ],
+      "repo": "local"
+    }
+  ]
+}
