@@ -1,34 +1,35 @@
 """Offer an upgrade's changed files as a pull request from a CI job.
 
 The job's checkout is on the branch the pull request targets. The changed
-files become one commit on a branch that gateseal owns, and each run replaces
-that branch. The commit takes its date from the commit it follows, so a run
-that finds the same release makes the same commit, and its push changes
-nothing.
+files become one commit on a branch that gateseal owns for that target, and
+each run replaces that branch. The commit takes its date from the commit it
+follows, so a run that finds the same release makes the same commit, and its
+push changes nothing.
 """
 
 from collections.abc import Mapping
 from dataclasses import replace
 
-from gateseal.ci_providers.model import Follower, PullRequest
+from gateseal.ci_providers.model import Access, Follower, PullRequest
 from gateseal.diagnostics import Result
 from gateseal.environments import tool_environment
 from gateseal.processes import execute
 from gateseal.worktree import Worktree
 
-BRANCH = "gateseal/upgrade"
+BRANCH = "gateseal/upgrade/"
+"""The start of the branch that gateseal owns for each base branch."""
 
 MOVED = ("upgrade", "rollback", "change")
 
 
-def _title(result: Result) -> str:
+def _title(result: Result) -> str | None:
     """Name the first target that moved: gateseal, then the policy, then a tool."""
-    target, version = next(
+    moved = (
         (str(entry["target"]), str(entry["to"]).split(" ")[0])
         for entry in result.entries
         if entry.get("state") in MOVED
     )
-    return f"Upgrade {target} to {version}"
+    return next((f"Upgrade {target} to {to}" for target, to in moved), None)
 
 
 def _git_config(environment: dict[str, str], settings: Mapping[str, str]) -> None:
@@ -43,21 +44,25 @@ def _git_config(environment: dict[str, str], settings: Mapping[str, str]) -> Non
 def deliver(
     worktree: Worktree,
     follower: Follower,
+    access: Access,
     result: Result,
     environment: Mapping[str, str],
 ) -> Result:
-    """Push result's changed files to BRANCH and offer them as a pull request.
+    """Push result's changed files to a branch and offer them as a pull request.
 
-    An upgrade that changed nothing is returned as it is.
+    access is the follower's, read before the upgrade ran. Only those files
+    are committed, whatever else the job staged. An upgrade that moved no
+    target is returned as it is.
     """
-    if not result.changed:
-        return result
-    access = follower.access(environment)
     title = _title(result)
+    if title is None:
+        return result
+    branch = BRANCH + access.base
     env = tool_environment()
 
-    def git(*arguments: str) -> str:
-        done = execute([worktree.git, *arguments], worktree.root, env)
+    def git(*arguments: str, next_step: str = "") -> str:
+        command = [worktree.git, *arguments]
+        done = execute(command, worktree.root, env, next_step=next_step)
         return done.stdout.decode().strip()
 
     when = git("show", "--no-patch", "--format=%cI", "HEAD")
@@ -65,17 +70,19 @@ def deliver(
     for role in ("AUTHOR", "COMMITTER"):
         env |= {f"GIT_{role}_NAME": name, f"GIT_{role}_EMAIL": email}
         env[f"GIT_{role}_DATE"] = when
-    git("checkout", "--quiet", "-B", BRANCH)
+    git("checkout", "--quiet", "-B", branch)
     git("add", "--all", "--", *result.changed)
-    git("commit", "--quiet", "--message", title)
+    git("commit", "--quiet", "--message", title, "--", *result.changed)
     _git_config(env, access.git_config)
-    git("push", "--quiet", "--force", access.url, f"HEAD:refs/heads/{BRANCH}")
+    target = f"HEAD:refs/heads/{branch}"
+    git("push", "--quiet", "--force", access.url, target, next_step=access.repair)
     body = (
         f"{result.details}\n\ngateseal opened this pull request from a scheduled "
         "job. Review the changed files, then merge it. A newer release replaces "
         "its commit."
     )
-    url = follower.propose(PullRequest(BRANCH, title, body), environment)
+    change = PullRequest(branch, access.base, title, body)
+    url = follower.propose(change, environment)
     return replace(
         result,
         message=f"Upgraded the tracked files in pull request {url}.",

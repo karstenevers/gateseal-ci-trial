@@ -94,18 +94,23 @@ class Access:
 
     url is the repository that Git pushes to, and git_config authenticates
     that push. author is the name and the email address of the job's commits.
+    base is the branch the job runs on, and repair is the next step when the
+    repository refuses the push.
     """
 
     url: str
     git_config: Mapping[str, str]
     author: tuple[str, str]
+    base: str
+    repair: str
 
 
 @dataclass(frozen=True)
 class PullRequest:
-    """A branch of the job's repository, offered to the branch the job runs on."""
+    """A branch of the job's repository, offered to its base branch."""
 
     branch: str
+    base: str
     title: str
     body: str
 

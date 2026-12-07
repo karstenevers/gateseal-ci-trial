@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: gateseal-upgrade
 jobs:
   upgrade:
     runs-on: ubuntu-24.04

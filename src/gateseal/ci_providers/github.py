@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from pathlib import Path
+from urllib.parse import urlencode
 
 from gateseal.ci import Change, Push, Revisions
 from gateseal.ci_providers.model import (
@@ -253,8 +254,13 @@ UPGRADE_SCHEDULE = "23 5 * * *"
 """The daily run's time, 05:23 UTC."""
 
 TOKEN_STEP = (
-    f"Add an Actions secret named {UPGRADE_TOKEN}: a token of a person or of a "
-    "GitHub App with write access to this repository's contents and pull requests."
+    f"Add an Actions secret named {UPGRADE_TOKEN}: a fine-grained personal access "
+    "token with write access to this repository's contents and pull requests."
+)
+
+TOKEN_ACCESS = (
+    f"Check that the secret {UPGRADE_TOKEN} can write this repository's contents "
+    "and pull requests."
 )
 
 TIMEOUT = 60  # pytestmut: skip[num.shift] -- any timeout near a minute serves
@@ -271,7 +277,8 @@ def upgrade_workflow(job: GateJob) -> bytes:
 
     The job's own token only reads. A secret pushes the branch and opens the
     pull request, because GitHub starts no workflow for what the job's own
-    token pushes or opens, so no gate would check the pull request.
+    token pushes or opens, so no gate would check the pull request. One run
+    at a time pushes the branch and names its pull request.
     """
     env = _policy_token(job) | {UPGRADE_TOKEN: f"${{{{ secrets.{UPGRADE_TOKEN} }}}}"}
     lines = [
@@ -286,6 +293,7 @@ def upgrade_workflow(job: GateJob) -> bytes:
         "  workflow_dispatch:",
         "permissions:",
         "  contents: read",
+        "concurrency: gateseal-upgrade",
         "jobs:",
         "  upgrade:",
         *_prepared(job, False),
@@ -315,7 +323,7 @@ def access(environment: Mapping[str, str]) -> Access:
     url = f"{environment['GITHUB_SERVER_URL']}/{environment['GITHUB_REPOSITORY']}.git"
     basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
     header = {f"http.{url}.extraheader": f"AUTHORIZATION: basic {basic}"}
-    return Access(url, header, AUTHOR)
+    return Access(url, header, AUTHOR, environment["GITHUB_REF_NAME"], TOKEN_ACCESS)
 
 
 def _request(
@@ -344,25 +352,21 @@ def _request(
         "pull_request_failed",
         f"GitHub did not accept the pull request: {detail}",
         4,
-        f"Check that the secret {UPGRADE_TOKEN} can write this repository's "
-        "contents and pull requests.",
+        TOKEN_ACCESS,
     )
 
 
 def propose(change: PullRequest, environment: Mapping[str, str]) -> str:
     """Open change as a pull request, or update the open one of its branch."""
-    base = environment["GITHUB_REF_NAME"]
     head = f"{environment['GITHUB_REPOSITORY_OWNER']}:{change.branch}"
+    query = urlencode({"state": "open", "head": head, "base": change.base})
     text = {"title": change.title, "body": change.body}
-    found = sequence(
-        _request("GET", f"?state=open&head={head}&base={base}", environment),
-        "pull requests",
-    )
+    found = sequence(_request("GET", f"?{query}", environment), "pull requests")
     if found:
         number = mapping(found[0], "pull request")["number"]
         answer = _request("PATCH", f"/{number}", environment, text)
     else:
-        target = {"head": change.branch, "base": base}
+        target = {"head": change.branch, "base": change.base}
         answer = _request("POST", "", environment, text | target)
     return string(mapping(answer, "pull request")["html_url"], "html_url")
 

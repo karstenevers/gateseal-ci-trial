@@ -268,7 +268,9 @@ def _newest(
     """Return request with --newest-policy as the release it selects, and a note.
 
     The newest release is the one sources.newest_release picks among the
-    policy repository's tags. A bundled policy has no releases of its own.
+    policy repository's tags. A repository already on it keeps its pinned
+    commit, whatever its tag names now. A bundled policy has no releases of
+    its own.
     """
     if not request.newest_policy:
         return request, ()
@@ -284,8 +286,9 @@ def _newest(
     with sources.remote(git, preparation, current.repository) as origin:
         tags = origin.tags()
     tag = sources.newest_release(current.tag, tags)
-    target = lock.PolicyRequest(commit=tags.get(tag), tag=tag)
-    return replace(request, policy=target), ()
+    if tag == current.tag:
+        return request, ()
+    return replace(request, policy=lock.PolicyRequest(commit=tags[tag], tag=tag)), ()
 
 
 def _plan(current: lock.Locked, request: Request, git: str, preparation: Path) -> Plan:

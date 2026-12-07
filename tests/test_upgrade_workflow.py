@@ -35,6 +35,7 @@ def test_the_workflow_runs_daily_and_by_hand_and_only_reads_with_its_own_token()
     assert set(events) == {"schedule", "workflow_dispatch"}
     assert events["schedule"] == [{"cron": "23 5 * * *"}]
     assert document["permissions"] == {"contents": "read"}
+    assert document["concurrency"] == "gateseal-upgrade"
     checkout, prepare, upgrade = document["jobs"]["upgrade"]["steps"]
     assert checkout["uses"] == CHECKOUT
     assert checkout["with"] == {"persist-credentials": False}

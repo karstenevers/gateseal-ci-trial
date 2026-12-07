@@ -50,11 +50,11 @@ follow_policy = true
 
 Run `gateseal configure`. Commit the changed files, including `.github/workflows/gateseal-upgrade.yml`.
 
-The workflow needs a token of its own. GitHub starts no workflow for a pull request that the job's default token opens, so the gate would not check it. Add an Actions secret named `GATESEAL_UPGRADE_TOKEN`. Use a fine-grained personal access token or a GitHub App token with read and write access to the repository's contents and pull requests.
+The workflow needs a token of its own. GitHub starts no workflow for a pull request that the job's default token opens, so the gate would not check it. Add an Actions secret named `GATESEAL_UPGRADE_TOKEN`. Use a fine-grained personal access token with read and write access to the repository's contents and pull requests.
 
 The workflow runs each day, and you can start it by hand:
 
-- **A newer release exists.** The job runs `gateseal upgrade --newest-policy`, commits the changed files on the branch `gateseal/upgrade`, and opens a pull request named for the release, such as `Upgrade policy to team-2027.01`. The gate runs on it.
+- **A newer release exists.** The job runs `gateseal upgrade --newest-policy`, commits the changed files on the branch `gateseal/upgrade/main`, named after the branch the job runs on, and opens a pull request named for the release, such as `Upgrade policy to team-2027.01`. The gate runs on it.
 - **A pull request is already open.** The job replaces its commit and updates its title. gateseal owns the branch, so do not add commits to it.
 - **The repository is on the newest release.** The job changes nothing.
 - **The upgrade fails.** The job fails, and its log shows the message and the next step. For example, a release that needs a newer gateseal names that gateseal.

@@ -122,6 +122,25 @@ def test_the_text_result_names_the_release_and_whether_it_moved(
     assert "policy v10 at " in texts[1] and ": unchanged." in texts[1]
 
 
+@pytest.mark.parametrize("change", [["tag", "--delete"], ["tag", "--force"]])
+def test_the_newest_release_keeps_its_commit_when_its_tag_moves_or_goes(
+    request, tmp_path, change
+):
+    origin = tmp_path / "gateseal-policy"
+    origin.mkdir()
+    git(origin, "init", "--initial-branch=main")
+    publish(origin, "v1")
+    request.param = "in process"
+    with command(request, {f"url.{origin.as_uri()}.insteadOf": URL}) as gateseal:
+        consumer = consumer_at(gateseal, tmp_path, "v1")
+        before = tracked(consumer)
+        git(origin, "commit", "--allow-empty", "-m", "Later work")
+        git(origin, *change, "v1")
+        result = gateseal(consumer, "upgrade", "--newest-policy")
+    assert (result["code"], result["changed"]) == ("unchanged", [])
+    assert tracked(consumer) == before
+
+
 def test_a_bundled_policy_has_no_release_to_follow(gateseal, consumer):
     gateseal(consumer, "configure", "--capability", "hygiene")
     before = tracked(consumer)

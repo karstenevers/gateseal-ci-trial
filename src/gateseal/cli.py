@@ -321,6 +321,8 @@ def _upgrade(
             "--pull-request offers the newest policy release from a CI job, so it "
             f"needs --newest-policy and a job of {' or '.join(able)}.",
         )
+    # A job that cannot open the pull request fails before a release needs one.
+    offer = None if follower is None else (follower, follower.access(os.environ))
     policy = lock.PolicyRequest(
         arguments.policy,
         arguments.policy_commit,
@@ -337,9 +339,9 @@ def _upgrade(
             arguments.newest_policy,
         ),
     )
-    if follower is None:
+    if offer is None:
         return result
-    return pull_requests.deliver(worktree, follower, result, os.environ)
+    return pull_requests.deliver(worktree, *offer, result, os.environ)
 
 
 def _revisions(

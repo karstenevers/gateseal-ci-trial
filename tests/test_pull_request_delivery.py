@@ -14,7 +14,7 @@ from both_commands import BOTH, command
 from installation import clone, success
 from team_policy import URL, git, publish
 
-BRANCH = "gateseal/upgrade"
+BRANCH = "gateseal/upgrade/main"
 PULL = "https://github.example/team/app/pull/7"
 
 
@@ -130,6 +130,8 @@ def test_a_newer_release_becomes_one_pull_request_that_later_runs_update(
     assert github.requests == []
     publish(team, "v2")
     base = git(consumer, "rev-parse", "main")
+    (consumer / "staged.txt").write_text("staged by an earlier step\n")
+    success(["git", "add", "staged.txt"], consumer)
     trace = consumer.parent / "trace"
     traced = {"GIT_TRACE2_EVENT": str(trace), "GIT_TRACE2_CONFIG_PARAMS": "http.*"}
     result = offer(gateseal, consumer, env | traced)
@@ -154,7 +156,8 @@ def test_a_newer_release_becomes_one_pull_request_that_later_runs_update(
     listed, opened = github.requests
     assert listed[:2] == (
         "GET",
-        "/repos/team/app/pulls?state=open&head=team:gateseal/upgrade&base=main",
+        "/repos/team/app/pulls?state=open&head=team%3Agateseal%2Fupgrade%2Fmain"
+        "&base=main",
     )
     assert opened[:3] == ("POST", "/repos/team/app/pulls", "Bearer upgrade-secret")
     assert opened[3]["title"] == "Upgrade policy to v2"
@@ -177,15 +180,37 @@ def test_a_newer_release_becomes_one_pull_request_that_later_runs_update(
     assert github.open[0]["title"] == "Upgrade policy to v3"
 
 
-def test_a_job_without_the_token_names_the_secret(gateseal, team, job, github):
+def test_a_job_without_the_token_names_the_secret_before_a_release_needs_it(
+    gateseal, job, github
+):
     consumer, hosted, env = job
-    publish(team, "v2")
     del env["GATESEAL_UPGRADE_TOKEN"]
     refused = offer(gateseal, consumer, env, code=4)
     assert refused["code"] == "missing_token"
     assert "secret named GATESEAL_UPGRADE_TOKEN" in refused["next_steps"][0]
     assert github.requests == []
     assert success(["git", "branch", "--list", BRANCH], hosted).stdout == ""
+
+
+def test_a_reformatted_lock_alone_is_no_release_to_offer(gateseal, job, github):
+    consumer, hosted, env = job
+    lock = consumer / "gateseal.lock"
+    lock.write_text(json.dumps(json.loads(lock.read_bytes())) + "\n")
+    success(["git", "commit", "-am", "Reformat the Lock"], consumer)
+    assert offer(gateseal, consumer, env)["changed"] == ["gateseal.lock"]
+    assert github.requests == []
+    assert success(["git", "branch", "--list", BRANCH], hosted).stdout == ""
+
+
+def test_a_push_that_the_repository_refuses_names_the_tokens_access(
+    gateseal, team, job, github
+):
+    consumer, _, env = job
+    publish(team, "v2")
+    refused = offer(gateseal, consumer, env | {"GITHUB_REPOSITORY": "team/gone"}, 4)
+    assert refused["code"] == "tool_failed"
+    assert "GATESEAL_UPGRADE_TOKEN can write" in refused["next_steps"][0]
+    assert github.requests == []
 
 
 def test_a_token_that_github_refuses_names_its_access(gateseal, team, job, github):
