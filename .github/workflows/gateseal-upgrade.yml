@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: gateseal-upgrade
 jobs:
   upgrade:
     runs-on: ubuntu-24.04
@@ -31,7 +32,7 @@ jobs:
           GIT_CONFIG_VALUE_2: "!f() { test \"$1\" = get && echo username=x-access-token && echo \"password=$GATESEAL_POLICY_TOKEN\"; }; f"
           GATESEAL_PYTHON: "~=3.14.10"
           GATESEAL_REPOSITORY: "https://github.com/karstenevers/gateseal-ci-trial"
-          GATESEAL_COMMIT: "6fe7871e3c35d682c9e98dc350277d27b4bf4822"
+          GATESEAL_COMMIT: "97be82afdeb84b7274b688405cfd82a8e6018105"
         run: |
           set -euo pipefail
           read -r system architecture < <(uname -s -m)
