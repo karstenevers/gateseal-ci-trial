@@ -1,0 +1,21 @@
+# Its hooks are the repository's own code at the locked revision, so the
+# revision proves them.
+kind = "pre-commit-repository"
+stages = ["commit", "run", "ci"]
+scope = "files"
+
+[source]
+repository = "https://github.com/pre-commit/pre-commit-hooks"
+tag = "v{version}"
+
+[hooks.trailing-whitespace]
+name = "trim trailing whitespace"
+output = "plain"
+
+[hooks.end-of-file-fixer]
+name = "fix end of files"
+output = "plain"
+
+[hooks.check-yaml]
+name = "check yaml"
+output = "plain"
