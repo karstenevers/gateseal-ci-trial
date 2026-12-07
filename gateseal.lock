@@ -18,28 +18,28 @@
   },
   "exceptions": {},
   "gateseal": {
-    "commit": "97be82afdeb84b7274b688405cfd82a8e6018105",
+    "commit": "6e3fb4be5f9aa51ddff7a7f81e0ff59e43f03d86",
     "repository": "https://github.com/karstenevers/gateseal-ci-trial",
     "version": "0.3.0"
   },
-  "inputs_fingerprint": "98386064feb61b49dfd8da9c52d23e61506e5bb5f84464c89e0843e3d3cec6fe",
+  "inputs_fingerprint": "dda703e5f59754ed2dc23ea0a9b1f96020c32aa3f5ec0878f761103b49c36eef",
   "manifest_sha256": "598fbde81b6a4bc0e3dc6d86727ffda10a9c8ca30cbf5bcf3a79708b2df00a3f",
   "native_artifacts": {},
   "outputs": {
     ".github/workflows/gateseal-upgrade.yml": {
       "encoding": "utf-8",
       "executable": false,
-      "sha256": "5320b4cf6b421f735a5d640dc89d529b8e1713929bf2ae887cd82925a5d33fdc"
+      "sha256": "ffdb3e47ccff71e2c080e02a6ecf8fddecb7448fb2f0698da9b40c028ff165e0"
     },
     ".github/workflows/gateseal.yml": {
       "encoding": "utf-8",
       "executable": false,
-      "sha256": "5123275ffa3b1090d59421753e8d878c4eb4408602deed46bb84e3112bf68678"
+      "sha256": "42354363be9d2004bd451f0dac25c4f990a9eab5ba815971fbcaedba1bb61093"
     },
     ".pre-commit-config.yaml": {
       "encoding": "utf-8",
       "executable": false,
-      "sha256": "97923a31351837fc3149858535bb5ac9dc06b62f1b51deeb622ae3cebb48209d"
+      "sha256": "d9d72468f875dea0da1239d28935ee6d50bfcff57a49918c2801c28a977bf51d"
     }
   },
   "policy": {

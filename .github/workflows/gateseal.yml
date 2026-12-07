@@ -35,7 +35,7 @@ jobs:
           GIT_CONFIG_VALUE_2: "!f() { test \"$1\" = get && echo username=x-access-token && echo \"password=$GATESEAL_POLICY_TOKEN\"; }; f"
           GATESEAL_PYTHON: "~=3.14.10"
           GATESEAL_REPOSITORY: "https://github.com/karstenevers/gateseal-ci-trial"
-          GATESEAL_COMMIT: "97be82afdeb84b7274b688405cfd82a8e6018105"
+          GATESEAL_COMMIT: "6e3fb4be5f9aa51ddff7a7f81e0ff59e43f03d86"
         run: |
           set -euo pipefail
           read -r system architecture < <(uname -s -m)
