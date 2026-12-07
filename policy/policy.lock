@@ -1,0 +1,470 @@
+{
+  "components": {
+    "betterleaks": {
+      "versions": {
+        "1.10.1": {
+          "platforms": {
+            "linux-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "a83657a5747c35ed35e0ef9a8a3d60ded4b29713e27856c2fbe7c63a1b972cb0",
+              "sha256": "62a63199f9f61a6b5e5a6f58f048493db20fbc8c770014f4d903a4d97886e1bf",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_arm64.tar.gz"
+            },
+            "linux-x64": {
+              "executable": "betterleaks",
+              "executable_sha256": "506082605cad984abd6ecf979a5f00fd6d701bc3ab2104a6029b1d068b3e320c",
+              "sha256": "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz"
+            },
+            "macos-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "13ac5109fa85a590c7ba6e7f130311e0c60a2bf582c3aac073176c93b46621a8",
+              "sha256": "ca91eb3b006f15478411f235b5e2712fb15cea74f6701ebadc2364efe0af1403",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_darwin_arm64.tar.gz"
+            }
+          }
+        },
+        "1.8.0": {
+          "platforms": {
+            "linux-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "0859f981084f722bc3f284903dcb876236163a4224442cf6ac9ef75edde7653d",
+              "sha256": "6b32c4672af06a56f0bbb02302c5e78af8c9ccbc5861d8f2bce566f45fd545e2",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.8.0/betterleaks_1.8.0_linux_arm64.tar.gz"
+            },
+            "linux-x64": {
+              "executable": "betterleaks",
+              "executable_sha256": "a6b1e16132a59f18dafffd3a1922c32b2bb3cfa426b234f4cb90a4864023c593",
+              "sha256": "bc7fc7da4044f4c30c5b5c4cf3354e07e8ca09e135b9da9ef1f767d1de4daa01",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.8.0/betterleaks_1.8.0_linux_x64.tar.gz"
+            },
+            "macos-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "8e648d25e61400862f2f5746cf5050b9aa1d1d7b5231b6ad72a072d506f743aa",
+              "sha256": "a0f304958f6175c4db2f17de0d7b4125d3fa4348dc7a0d6c44baec545d711cfa",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.8.0/betterleaks_1.8.0_darwin_arm64.tar.gz"
+            }
+          }
+        },
+        "1.9.0": {
+          "platforms": {
+            "linux-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "488e0aa9f34e4144c70ba58ab83f1cda11fb4a5f84897b513e55b2afe71b7e8a",
+              "sha256": "1d39116e0a58dc94574715e2aa12a2dbd5062f193eee3fec011fef6ba06bd13b",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.9.0/betterleaks_1.9.0_linux_arm64.tar.gz"
+            },
+            "linux-x64": {
+              "executable": "betterleaks",
+              "executable_sha256": "0ace40b41652344608f89967fe93c6caf4faae9a4df20423632c7efb02a4d4e1",
+              "sha256": "f8b185a39ffcece2a1ca82bf3a4e7435cd81963ffd16b7a9128daf75f35f6de7",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.9.0/betterleaks_1.9.0_linux_x64.tar.gz"
+            },
+            "macos-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "70d2103c2915aababa0e1eea121bd3db0ff0da86bee40ddc6f5982181acaf6d0",
+              "sha256": "83dd7eaab13d44a1e8e347a17064cdef153a1478db473276d41b38d55613d3f2",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.9.0/betterleaks_1.9.0_darwin_arm64.tar.gz"
+            }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "versions": {
+        "7.17.2": {
+          "package": "coverage"
+        },
+        "7.17.3": {
+          "package": "coverage"
+        }
+      }
+    },
+    "crap": {
+      "versions": {
+        "0.1.0": {
+          "revision": "24dc182c92ea328748ef14c9c63b71bd19fb9ec2"
+        },
+        "0.1.3": {
+          "revision": "082b8de9da1348eaafa87877514b7d056f4c25c0"
+        }
+      }
+    },
+    "crap-typescript": {
+      "versions": {
+        "0.1.0": {
+          "revision": "24dc182c92ea328748ef14c9c63b71bd19fb9ec2"
+        },
+        "0.1.3": {
+          "revision": "082b8de9da1348eaafa87877514b7d056f4c25c0"
+        }
+      }
+    },
+    "deptry": {
+      "versions": {
+        "0.25.1": {
+          "package": "deptry"
+        }
+      }
+    },
+    "eslint": {
+      "versions": {
+        "10.15.0": {
+          "lockfile_sha256": "a320bd4523541011470886447ac051be8396763bd8a34717bf7abd95ea076145",
+          "presets": {
+            "@typescript-eslint/eslint-plugin": {
+              "recommended": [
+                {
+                  "files": [
+                    "**/*.ts",
+                    "**/*.tsx",
+                    "**/*.mts",
+                    "**/*.cts"
+                  ],
+                  "rules": {
+                    "constructor-super": "off",
+                    "getter-return": "off",
+                    "no-class-assign": "off",
+                    "no-const-assign": "off",
+                    "no-dupe-args": "off",
+                    "no-dupe-class-members": "off",
+                    "no-dupe-keys": "off",
+                    "no-func-assign": "off",
+                    "no-import-assign": "off",
+                    "no-new-native-nonconstructor": "off",
+                    "no-new-symbol": "off",
+                    "no-obj-calls": "off",
+                    "no-redeclare": "off",
+                    "no-setter-return": "off",
+                    "no-this-before-super": "off",
+                    "no-undef": "off",
+                    "no-unreachable": "off",
+                    "no-unsafe-negation": "off",
+                    "no-var": "error",
+                    "no-with": "off",
+                    "prefer-const": "error",
+                    "prefer-rest-params": "error",
+                    "prefer-spread": "error"
+                  }
+                },
+                {
+                  "rules": {
+                    "@typescript-eslint/ban-ts-comment": "error",
+                    "@typescript-eslint/no-array-constructor": "error",
+                    "@typescript-eslint/no-duplicate-enum-values": "error",
+                    "@typescript-eslint/no-empty-object-type": "error",
+                    "@typescript-eslint/no-explicit-any": "error",
+                    "@typescript-eslint/no-extra-non-null-assertion": "error",
+                    "@typescript-eslint/no-misused-new": "error",
+                    "@typescript-eslint/no-namespace": "error",
+                    "@typescript-eslint/no-non-null-asserted-optional-chain": "error",
+                    "@typescript-eslint/no-require-imports": "error",
+                    "@typescript-eslint/no-this-alias": "error",
+                    "@typescript-eslint/no-unnecessary-type-constraint": "error",
+                    "@typescript-eslint/no-unsafe-declaration-merging": "error",
+                    "@typescript-eslint/no-unsafe-function-type": "error",
+                    "@typescript-eslint/no-unused-expressions": "error",
+                    "@typescript-eslint/no-unused-vars": "error",
+                    "@typescript-eslint/no-wrapper-object-types": "error",
+                    "@typescript-eslint/prefer-as-const": "error",
+                    "@typescript-eslint/prefer-namespace-keyword": "error",
+                    "@typescript-eslint/triple-slash-reference": "error",
+                    "no-array-constructor": "off",
+                    "no-unused-expressions": "off",
+                    "no-unused-vars": "off"
+                  }
+                }
+              ]
+            },
+            "eslint": {
+              "recommended": [
+                {
+                  "rules": {
+                    "constructor-super": "error",
+                    "for-direction": "error",
+                    "getter-return": "error",
+                    "no-async-promise-executor": "error",
+                    "no-case-declarations": "error",
+                    "no-class-assign": "error",
+                    "no-compare-neg-zero": "error",
+                    "no-cond-assign": "error",
+                    "no-const-assign": "error",
+                    "no-constant-binary-expression": "error",
+                    "no-constant-condition": "error",
+                    "no-control-regex": "error",
+                    "no-debugger": "error",
+                    "no-delete-var": "error",
+                    "no-dupe-args": "error",
+                    "no-dupe-class-members": "error",
+                    "no-dupe-else-if": "error",
+                    "no-dupe-keys": "error",
+                    "no-duplicate-case": "error",
+                    "no-empty": "error",
+                    "no-empty-character-class": "error",
+                    "no-empty-pattern": "error",
+                    "no-empty-static-block": "error",
+                    "no-ex-assign": "error",
+                    "no-extra-boolean-cast": "error",
+                    "no-fallthrough": "error",
+                    "no-func-assign": "error",
+                    "no-global-assign": "error",
+                    "no-import-assign": "error",
+                    "no-invalid-regexp": "error",
+                    "no-irregular-whitespace": "error",
+                    "no-loss-of-precision": "error",
+                    "no-misleading-character-class": "error",
+                    "no-new-native-nonconstructor": "error",
+                    "no-nonoctal-decimal-escape": "error",
+                    "no-obj-calls": "error",
+                    "no-octal": "error",
+                    "no-prototype-builtins": "error",
+                    "no-redeclare": "error",
+                    "no-regex-spaces": "error",
+                    "no-self-assign": "error",
+                    "no-setter-return": "error",
+                    "no-shadow-restricted-names": "error",
+                    "no-sparse-arrays": "error",
+                    "no-this-before-super": "error",
+                    "no-unassigned-vars": "error",
+                    "no-undef": "error",
+                    "no-unexpected-multiline": "error",
+                    "no-unreachable": "error",
+                    "no-unsafe-finally": "error",
+                    "no-unsafe-negation": "error",
+                    "no-unsafe-optional-chaining": "error",
+                    "no-unused-labels": "error",
+                    "no-unused-private-class-members": "error",
+                    "no-unused-vars": "error",
+                    "no-useless-assignment": "error",
+                    "no-useless-backreference": "error",
+                    "no-useless-catch": "error",
+                    "no-useless-escape": "error",
+                    "no-with": "error",
+                    "preserve-caught-error": "error",
+                    "require-yield": "error",
+                    "use-isnan": "error",
+                    "valid-typeof": "error"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "eslint-typed": {
+      "versions": {
+        "10.15.0": {
+          "lockfile_sha256": "a320bd4523541011470886447ac051be8396763bd8a34717bf7abd95ea076145",
+          "presets": {
+            "@typescript-eslint/eslint-plugin": {
+              "recommended-type-checked-only": [
+                {
+                  "files": [
+                    "**/*.ts",
+                    "**/*.tsx",
+                    "**/*.mts",
+                    "**/*.cts"
+                  ],
+                  "rules": {
+                    "constructor-super": "off",
+                    "getter-return": "off",
+                    "no-class-assign": "off",
+                    "no-const-assign": "off",
+                    "no-dupe-args": "off",
+                    "no-dupe-class-members": "off",
+                    "no-dupe-keys": "off",
+                    "no-func-assign": "off",
+                    "no-import-assign": "off",
+                    "no-new-native-nonconstructor": "off",
+                    "no-new-symbol": "off",
+                    "no-obj-calls": "off",
+                    "no-redeclare": "off",
+                    "no-setter-return": "off",
+                    "no-this-before-super": "off",
+                    "no-undef": "off",
+                    "no-unreachable": "off",
+                    "no-unsafe-negation": "off",
+                    "no-var": "error",
+                    "no-with": "off",
+                    "prefer-const": "error",
+                    "prefer-rest-params": "error",
+                    "prefer-spread": "error"
+                  }
+                },
+                {
+                  "rules": {
+                    "@typescript-eslint/await-thenable": "error",
+                    "@typescript-eslint/no-array-delete": "error",
+                    "@typescript-eslint/no-base-to-string": "error",
+                    "@typescript-eslint/no-duplicate-type-constituents": "error",
+                    "@typescript-eslint/no-floating-promises": "error",
+                    "@typescript-eslint/no-for-in-array": "error",
+                    "@typescript-eslint/no-implied-eval": "error",
+                    "@typescript-eslint/no-misused-promises": "error",
+                    "@typescript-eslint/no-redundant-type-constituents": "error",
+                    "@typescript-eslint/no-unnecessary-type-assertion": "error",
+                    "@typescript-eslint/no-unsafe-argument": "error",
+                    "@typescript-eslint/no-unsafe-assignment": "error",
+                    "@typescript-eslint/no-unsafe-call": "error",
+                    "@typescript-eslint/no-unsafe-enum-comparison": "error",
+                    "@typescript-eslint/no-unsafe-member-access": "error",
+                    "@typescript-eslint/no-unsafe-return": "error",
+                    "@typescript-eslint/no-unsafe-unary-minus": "error",
+                    "@typescript-eslint/only-throw-error": "error",
+                    "@typescript-eslint/prefer-promise-reject-errors": "error",
+                    "@typescript-eslint/require-await": "error",
+                    "@typescript-eslint/restrict-plus-operands": "error",
+                    "@typescript-eslint/restrict-template-expressions": "error",
+                    "@typescript-eslint/unbound-method": "error",
+                    "no-implied-eval": "off",
+                    "no-throw-literal": "off",
+                    "prefer-promise-reject-errors": "off",
+                    "require-await": "off"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "jest": {
+      "versions": {
+        "30.5.2": {
+          "lockfile_sha256": "6821005fc395361eabab771eae01bb335b8e93d33f155e089dc95efae5c227e2"
+        }
+      }
+    },
+    "knip": {
+      "versions": {
+        "6.46.1": {
+          "lockfile_sha256": "8ca59a3eef32ee898e489925c68b9523977414bd43118fef4d093b9f9ed06800"
+        }
+      }
+    },
+    "osv-scanner": {
+      "versions": {
+        "2.7.1": {
+          "platforms": {
+            "linux-arm64": {
+              "executable": "osv-scanner",
+              "sha256": "983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81",
+              "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_arm64"
+            },
+            "linux-x64": {
+              "executable": "osv-scanner",
+              "sha256": "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+              "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64"
+            },
+            "macos-arm64": {
+              "executable": "osv-scanner",
+              "sha256": "b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3",
+              "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_darwin_arm64"
+            }
+          }
+        }
+      }
+    },
+    "pre-commit-hooks": {
+      "versions": {
+        "5.0.0": {
+          "revision": "cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b"
+        },
+        "6.0.0": {
+          "revision": "3e8a8703264a2f4a69428a0aa4dcb512790b2c8c"
+        }
+      }
+    },
+    "prettier": {
+      "versions": {
+        "3.10.1": {
+          "lockfile_sha256": "063f3437b59d4aa948ca24043db027ec3c6b1313477111aee4ef2c9bb4ebff3c"
+        }
+      }
+    },
+    "pyright": {
+      "versions": {
+        "1.1.414": {
+          "package": "pyright[nodejs]"
+        }
+      }
+    },
+    "pytestmut": {
+      "versions": {
+        "0.1.0": {
+          "package": "pytestmut"
+        }
+      }
+    },
+    "ruff": {
+      "versions": {
+        "0.17.1": {
+          "revision": "38bfb07c0c64c304f47eb52090f8288150c77730"
+        },
+        "0.17.5": {
+          "revision": "ef6cf06c079dd6b299dfc720b0f14400c9d168e1"
+        }
+      }
+    },
+    "stryker": {
+      "versions": {
+        "10.1.1": {
+          "lockfile_sha256": "150a3b8e69affc356413336e59ff9b1842054a19bf5aca1ebead89174164f6c8"
+        }
+      }
+    },
+    "tsc": {
+      "versions": {
+        "5.9.3": {
+          "lockfile_sha256": "9530a72172eaffeb3c881bd898db4473811fdbaf74a83fe6478ac8b73e1a9136"
+        },
+        "6.0.3": {
+          "lockfile_sha256": "454a05c1b8202c11775d92f24048111003d4cc731e1e5d03326b67799ac76051"
+        },
+        "7.0.2": {
+          "lockfile_sha256": "91be8cee6a5430344ba8575aaa6e0f496e4be17114f347fa58ffe55a0ff2def3"
+        }
+      }
+    },
+    "uv-audit": {
+      "versions": {
+        "0.13.9": {
+          "revision": "00eaed0068329eb6ca6bcb8de7b46c372d8d1c19"
+        }
+      }
+    },
+    "uv-lock": {
+      "versions": {
+        "0.13.9": {
+          "revision": "00eaed0068329eb6ca6bcb8de7b46c372d8d1c19"
+        }
+      }
+    },
+    "vitest": {
+      "versions": {
+        "5.1.1": {
+          "lockfile_sha256": "6e0e6aeee1923be2551afdb40c74d2c8db6b1a0a5ead8b30d52ee316f066cb04"
+        }
+      }
+    }
+  },
+  "generated_by": "gateseal policy lock",
+  "node": {
+    "platforms": {
+      "linux-arm64": {
+        "sha256": "261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f68627affe8",
+        "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2",
+        "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd",
+        "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.gz"
+      }
+    },
+    "version": "24.22.3"
+  }
+}
