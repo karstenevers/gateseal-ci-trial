@@ -1,0 +1,3 @@
+# Check out text with LF on every system: gateseal refuses a CRLF config file,
+# and the tests compare bytes.
+* text=auto eol=lf
