@@ -25,6 +25,8 @@ git lfs update --force
 pre-commit install
 ```
 
+On Windows, run `gateseal setup --refresh`. There, pre-commit cannot start the push hook that Git LFS writes.
+
 Until you repair the clone, a push from a branch without checks at a push uploads no LFS object, and nothing stops it.
 
 In a repository with SHA-256 object names, pre-commit 4.7.0 stops the deletion of a remote branch. Add `--no-verify` to that `git push`.

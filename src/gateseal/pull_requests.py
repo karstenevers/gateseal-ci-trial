@@ -71,8 +71,10 @@ def deliver(
         env |= {f"GIT_{role}_NAME": name, f"GIT_{role}_EMAIL": email}
         env[f"GIT_{role}_DATE"] = when
     git("checkout", "--quiet", "-B", branch)
+    # The commit holds the upgrade alone, whatever an earlier step staged.
+    git("reset", "--quiet")
     git("add", "--all", "--", *result.changed)
-    git("commit", "--quiet", "--message", title, "--", *result.changed)
+    git("commit", "--quiet", "--message", title)
     _git_config(env, access.git_config)
     target = f"HEAD:refs/heads/{branch}"
     git("push", "--quiet", "--force", access.url, target, next_step=access.repair)

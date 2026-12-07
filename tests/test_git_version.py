@@ -117,5 +117,5 @@ def test_older_git_stops_every_worktree_command(installed, configured, tmp_path)
     for command in ("configure", "check", "run", "gate", "status"):
         result = installed.cli(configured, command, code=4, env=shimmed)
         assert result["code"] == "git_version_mismatch", command
-        assert result["diagnostics"][0]["message"] == message
+        assert same(result["diagnostics"][0]["message"], message)
         assert result["next_steps"] == [INSTALL]

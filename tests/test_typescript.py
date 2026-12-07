@@ -8,11 +8,12 @@ npm first on PATH that fail, so a hook passes only on the pinned Node.
 
 import json
 import os
+import shutil
 import tomllib
 from pathlib import Path
 
 import pytest
-from conftest import on_machine
+from conftest import native, on_machine
 from gateseal import npm_tool
 from gateseal.policy import bundled_root
 from gateseal.validation import canonical
@@ -139,7 +140,8 @@ def test_configure_writes_the_policy_s_eslint_data(adopted):
 def test_a_commit_runs_prettier_on_the_pinned_node(adopted):
     consumer, env = adopted
     assert started_node(consumer, env) == f"v{NODE}"
-    wrong = process(["node", "--version"], consumer, env)
+    node = shutil.which("node", path=env["PATH"])
+    wrong = process([node, "--version"], consumer, env)
     assert (wrong.returncode, wrong.stderr) == (97, "the PATH Node ran\n")
     stage(consumer, "src/greet.ts", BAD)
     output = commit_fixed(consumer, env, "src/greet.ts")
@@ -180,7 +182,7 @@ def test_a_commit_fails_on_what_typescript_eslint_refuses(adopted):
     stage(consumer, "src/count.ts", DEFECT)
     result, output = commit(consumer, env)
     assert result.returncode == 1, output
-    assert "src/count.ts" in output
+    assert native("src/count.ts") in output
     assert "@typescript-eslint/no-explicit-any" in output
     assert "- hook id: gateseal-npm-tool" in output
     heads = success(["git", "rev-parse", "HEAD", "adopted"], consumer).stdout.split()
@@ -544,7 +546,8 @@ def test_an_install_without_other_platforms_packages_is_complete(adopted, tmp_pa
     (new / "package-lock.json").write_bytes(canonical({"packages": packages}))
     installed = {"packages": {"": {}, "node_modules/tool": {}}}
     (new / "node_modules/.package-lock.json").write_text(json.dumps(installed))
-    assert on_node(consumer, env, "-e", npm_tool.CHECK_INSTALL, new) == ""
+    npm = npm_tool.npm_folder(os.path.dirname(pinned_node(consumer, env)))
+    assert on_node(consumer, env, "-e", npm_tool.CHECK_INSTALL, new, npm) == ""
 
 
 def test_a_file_named_like_an_option_is_checked_as_a_file(adopted):

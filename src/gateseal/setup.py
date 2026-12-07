@@ -19,10 +19,11 @@ its own hook once the push launcher is gone.
 import contextlib
 import json
 import os
+import re
 import shlex
 import sysconfig
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -427,6 +428,38 @@ def push_launcher(commit: bytes) -> bytes:
     return commit.replace(b"--hook-type=pre-commit", b"--hook-type=pre-push")
 
 
+INTERPRETER = re.compile(rb"#![ \t]*(?!/usr/bin/env[ \t]|\S*[\\\"'])(/\S*/)(\S+)")
+"""The first line of a hook that names its interpreter by a plain path.
+
+A line that names it through env, or with a backslash or a quote, is none.
+"""
+
+
+def _name_interpreter_through_env(kept: Path) -> bool:
+    """Make a kept hook one that pre-commit can start, and tell whether it changed.
+
+    Git starts a hook in its own shell, where a path such as /bin/sh is a
+    program on every system. pre-commit starts the kept hook itself and stops
+    where that path is no file, as on Windows. It finds on PATH an interpreter
+    that env names. A kept hook that is a link stays as it is, because its
+    file belongs to someone else. The hooks folder may be a link.
+    """
+    kept = Path(os.path.realpath(kept.parent)) / kept.name
+    content = b"" if kept.is_symlink() else read_optional(kept.parent, kept.name) or b""
+    named = INTERPRETER.match(content)
+    if named is None or Path(os.fsdecode(named[1] + named[2])).is_file():
+        return False  # pytestmut: skip[return.none] -- refresh reads only its truth
+    mode = kept.stat().st_mode & 0o777
+    write_atomic(kept, b"#!/usr/bin/env " + content[named.end(1) :], mode)
+    return True
+
+
+def _name_kept_hooks_through_env(launchers: Iterable[Path]) -> list[str]:
+    """Return the kept hook of each launcher whose first line changed."""
+    kept = (path.with_name(path.name + ".legacy") for path in launchers)
+    return [str(hook) for hook in kept if _name_interpreter_through_env(hook)]
+
+
 def _launchers(folder: Path) -> dict[Path, tuple[bytes, bool]]:
     """Return each launcher in folder with its bytes and whether Git can start it."""
     return {
@@ -478,10 +511,11 @@ def _refresh(worktree: Worktree, layout: Layout) -> tuple[list[str], tuple[Note,
 
     pre-commit install writes the commit launcher, and the push launcher when a
     selected hook runs at a push. It keeps an earlier hook as <launcher>.legacy
-    and runs it first. A launcher that is current stays as it is. A push
-    launcher of an earlier refresh that no configuration asks for any more runs
-    no check and keeps Git LFS from writing its push hook, so pre-commit
-    uninstall removes it and puts the kept hook back. UPLOAD_HOOK comes and
+    and runs it first, so that hook names an interpreter pre-commit can start.
+    A launcher that is current stays as it is. A push launcher of an earlier
+    refresh that no configuration asks for any more runs no check and keeps
+    Git LFS from writing its push hook, so pre-commit uninstall removes it and
+    puts the kept hook back. UPLOAD_HOOK comes and
     goes with the push launcher, and Git LFS takes the upload over from it
     where no push hook is left.
     """
@@ -526,6 +560,7 @@ def _refresh(worktree: Worktree, layout: Layout) -> tuple[list[str], tuple[Note,
         if path in after and (legacy := path.with_name(path.name + ".legacy")).exists()
     )
     names = [str(path) for path in changed]
+    names += _name_kept_hooks_through_env(after)
     left = after.get(push)
     blocks = left is not None and not _starts_upload(left)
     return names + _converge_upload_hook(worktree, found, asked, blocks), kept

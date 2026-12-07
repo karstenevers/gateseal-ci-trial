@@ -11,7 +11,7 @@ import subprocess
 import time
 
 import pytest
-from conftest import ON_WINDOWS, TRACKED, git_path, on_machine
+from conftest import MODE_BITS, ON_WINDOWS, TRACKED, git_path, on_machine
 from gateseal import __version__, sources
 from gateseal.compiler_release import REPOSITORY
 from gateseal.manifest import GitSource
@@ -28,7 +28,7 @@ def team(tmp_path_factory):
     git(origin, "init", "--initial-branch=main")
     script = origin / "bin" / "derive.sh"
     script.parent.mkdir()
-    script.write_text("#!/bin/sh\necho derive\n")
+    script.write_text("#!/usr/bin/env sh\necho derive\n")
     script.chmod(0o755)
     (origin / "README.md").symlink_to("policy/policy.toml")
     first = publish(origin, "v1")
@@ -337,7 +337,11 @@ def test_bundled_consumer_adopts_by_editing_its_manifest(
 @pytest.mark.parametrize(
     "change,category",
     [
-        (lambda data: (data / "policy.lock").chmod(0o755), "unsafe_policy_entry"),
+        pytest.param(
+            lambda data: (data / "policy.lock").chmod(0o755),
+            "unsafe_policy_entry",
+            marks=MODE_BITS,
+        ),
         (
             lambda data: (
                 (data / "rules" / "betterleaks.toml").unlink(),
@@ -564,7 +568,7 @@ def test_interrupted_fetch_stops_git_and_its_children(monkeypatch, tmp_path):
 
 
 FIXTURES = "https://github.com/karstenevers/gateseal-fixtures.git"
-FIXTURE_COMMIT = "2b1d0df76dd9e892f887dd6fbe5714960d20ae41"
+FIXTURE_COMMIT = "8964afa0d94d7bdc763ba1bd07267cd0a0923e40"
 """The fixture repository's commit whose policy folder is the bundled policy."""
 
 

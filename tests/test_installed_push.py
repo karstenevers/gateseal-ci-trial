@@ -11,12 +11,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from conftest import on_machine
+from conftest import SCRIPTS, SH_HOOK, on_machine
 from installation import process, success
 
 pytestmark = pytest.mark.integration
 
-SCRIPT = """#!/bin/sh
+SCRIPT = """#!/usr/bin/env sh
 echo "from=$PRE_COMMIT_FROM_REF to=$PRE_COMMIT_TO_REF files=$*" >> .git/slow-check.log
 for file in "$@"; do
   if grep -q DO-NOT-PUSH "$file"; then
@@ -77,7 +77,9 @@ class Pushing:
 
 def owned_pre_commit():
     """Return the pre-commit that setup installs in the test's home."""
-    return Path.home() / ".local/share/gateseal/tools/pre-commit/bin/pre-commit"
+    return (
+        Path.home() / ".local/share/gateseal/tools/pre-commit" / SCRIPTS / "pre-commit"
+    )
 
 
 def passed(name, shown):
@@ -284,7 +286,7 @@ def test_git_lfs_set_up_before_the_push_launcher_uploads_at_a_push(installed, tr
     tracking.launcher.unlink()
     tracking.git("lfs", "install", "--local")
     refreshed = installed.cli(tracking.clone, "setup", "--refresh")
-    assert refreshed["changed"] == [str(tracking.launcher)]
+    assert refreshed["changed"][0] == str(tracking.launcher)
     assert [d["category"] for d in refreshed["diagnostics"][1:]] == ["legacy_hook"]
     after = add_blob(tracking)
     code, shown = tracking.push("main")
@@ -381,7 +383,7 @@ def teammate(pushing, tmp_path, monkeypatch):
 
 
 @needs_lfs
-@pytest.mark.parametrize("repair", ["setup", "pre-commit"])
+@pytest.mark.parametrize("repair", ["setup", pytest.param("pre-commit", marks=SH_HOOK)])
 def test_git_lfs_set_up_late_after_a_plain_pre_commit_install_stops_until_repaired(
     installed, teammate, repair
 ):

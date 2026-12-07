@@ -730,6 +730,89 @@ def test_refresh_restores_a_hook_without_execute_permission(machine, tmp_path):
     assert len(machine.calls()) == 1
 
 
+def test_refresh_makes_a_kept_hook_one_that_pre_commit_can_start(machine, tmp_path):
+    """pre-commit starts no hook whose first line names a path that is no file,
+    as /bin/sh is on Windows, where Git LFS writes its hook with that line."""
+    clone = repository(tmp_path / "clone", "--template=")
+    hook = clone / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir()
+    ran = (tmp_path / "kept hook ran").as_posix()
+    hook.write_text(f'#!/nowhere/bin/sh -e\necho ran > "{ran}"\n')
+    hook.chmod(0o700)
+    mode = hook.stat().st_mode
+    legacy = hook.with_name("pre-commit.legacy")
+    code, result = gateseal("--repo", clone, "setup", "--refresh")
+    assert (code, result["changed"][-2:]) == (0, [str(hook), str(legacy)])
+    assert legacy.read_text() == f'#!/usr/bin/env sh -e\necho ran > "{ran}"\n'
+    assert legacy.stat().st_mode == mode
+    committed = commit(clone)
+    assert committed.returncode == 0, committed.stdout + committed.stderr
+    assert (tmp_path / "kept hook ran").read_text() == "ran\n"
+    code, result = gateseal("--repo", clone, "setup", "--refresh")
+    assert (code, result["changed"]) == (0, [])
+
+
+def test_refresh_leaves_a_kept_hook_that_no_launcher_runs(machine, tmp_path):
+    clone = repository(tmp_path / "clone", "--template=")
+    left = clone / ".git" / "hooks" / "pre-push.legacy"
+    left.parent.mkdir()
+    left.write_text("#!/nowhere/bin/sh\n")
+    code, result = gateseal("--repo", clone, "setup", "--refresh")
+    assert (code, result["changed"][-1]) == (0, str(left.with_name("pre-commit")))
+    assert left.read_text() == "#!/nowhere/bin/sh\n"
+
+
+def test_refresh_leaves_a_kept_hook_that_is_a_link(machine, tmp_path):
+    clone = repository(tmp_path / "clone", "--template=")
+    hook = clone / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir()
+    shared = tmp_path / "shared hook"
+    shared.write_text("#!/nowhere/bin/sh\n")
+    hook.symlink_to(shared)
+    code, result = gateseal("--repo", clone, "setup", "--refresh")
+    assert (code, result["changed"][-1]) == (0, str(hook))
+    assert hook.with_name("pre-commit.legacy").is_symlink()
+    assert shared.read_text() == "#!/nowhere/bin/sh\n"
+
+
+@pytest.mark.parametrize("folder", ["my\\ tools", '"my tools"', "'my tools'"])
+def test_refresh_leaves_a_kept_hook_that_escapes_a_space_in_its_path(
+    machine, tmp_path, folder
+):
+    """pre-commit reads such a path as one word, so the hook may work as it is."""
+    clone = repository(tmp_path / "clone", "--template=")
+    hook = clone / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir()
+    kept = f"#!/nowhere/{folder}/sh\n"
+    hook.write_text(kept)
+    code, result = gateseal("--repo", clone, "setup", "--refresh")
+    assert (code, result["changed"][-1]) == (0, str(hook))
+    assert hook.with_name("pre-commit.legacy").read_text() == kept
+
+
+def test_refresh_sets_up_a_clone_whose_hooks_folder_is_a_link(machine, tmp_path):
+    clone = repository(tmp_path / "clone", "--template=")
+    shared = tmp_path / "shared hooks"
+    shared.mkdir()
+    (clone / ".git" / "hooks").symlink_to(shared, target_is_directory=True)
+    (shared / "pre-push").write_text("#!/nowhere/bin/sh\n")
+    code, result = gateseal("--repo", clone, "setup", "--refresh")
+    assert (code, result["code"]) == (0, "set_up")
+    assert sorted(p.name for p in shared.iterdir()) == ["pre-commit", "pre-push"]
+
+
+def test_refresh_leaves_a_kept_hook_whose_interpreter_is_a_file(machine, tmp_path):
+    clone = repository(tmp_path / "clone", "--template=")
+    hook = clone / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir()
+    kept = f"#!{Path(sys.executable).as_posix()}\n"
+    hook.write_text(kept)
+    hook.chmod(0o755)
+    code, result = gateseal("--repo", clone, "setup", "--refresh")
+    assert (code, result["changed"][-1]) == (0, str(hook))
+    assert hook.with_name("pre-commit.legacy").read_text() == kept
+
+
 def test_refresh_keeps_another_tools_hook_and_runs_both(machine, tmp_path):
     clone = repository(tmp_path / "clone with a hook", "--template=")
     hook = clone / ".git" / "hooks" / "pre-commit"
@@ -844,7 +927,7 @@ def test_refresh_removes_a_push_launcher_that_the_configuration_no_longer_asks_f
     gateseal("setup")
     clone = repository(tmp_path / "clone")
     hooks = clone / ".git" / "hooks"
-    kept = "#!/bin/sh\necho other tool\n"
+    kept = "#!/usr/bin/env sh\necho other tool\n"
     (hooks / "pre-push").write_text(kept)
     (hooks / "pre-push").chmod(0o755)
     config = clone / ".pre-commit-config.yaml"

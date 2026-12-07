@@ -25,6 +25,7 @@ from gateseal.tools.node import (
 from gateseal.tools.release_binary import checked_programs
 from gateseal.validation import canonical
 from node_policy import (
+    ARCHIVES,
     ARM,
     DIST,
     LINUX,
@@ -32,6 +33,7 @@ from node_policy import (
     SHASUMS,
     TABLE,
     VERSION,
+    WINDOWS,
     Releases,
     docs,
     lockfile,
@@ -48,7 +50,7 @@ from test_team_tools import POLICY, consumer, hook_tool, team, upstream  # noqa:
 def test_policy_lock_checks_each_archive_against_the_checksum_file():
     served = Releases(node_files())
     assert lock_node(VERSION, None, served) == node_record()
-    assert served.downloaded == [SHASUMS, DIST + ARM, DIST + LINUX, DIST + MACOS]
+    assert served.downloaded == [SHASUMS, *ARCHIVES]
 
 
 def test_a_recorded_archive_is_kept_without_a_download():
@@ -60,7 +62,7 @@ def test_a_recorded_archive_is_kept_without_a_download():
 def test_a_record_of_another_node_is_dropped():
     served = Releases(node_files())
     assert lock_node(VERSION, node_record("24.22.2"), served) == node_record()
-    assert served.downloaded == [SHASUMS, DIST + ARM, DIST + LINUX, DIST + MACOS]
+    assert served.downloaded == [SHASUMS, *ARCHIVES]
 
 
 def test_a_recorded_platform_that_gateseal_does_not_prepare_is_dropped():
@@ -156,7 +158,9 @@ def test_a_record_reads_back_as_the_node_that_starts_programs():
         f"platforms_linux_x64_url={DIST}{LINUX},platforms_linux_x64_checksum="
         f"sha256:{record['linux-x64']['sha256']},platforms_macos_arm64_url="
         f"{DIST}{MACOS},platforms_macos_arm64_checksum="
-        f"sha256:{record['macos-arm64']['sha256']}]@{VERSION}"
+        f"sha256:{record['macos-arm64']['sha256']},platforms_windows_x64_url="
+        f"{DIST}{WINDOWS},platforms_windows_x64_checksum="
+        f"sha256:{record['windows-x64']['sha256']}]@{VERSION}"
     )
 
 
@@ -195,7 +199,7 @@ def lock_on_node(tmp_path, monkeypatch, report=None):
     fake = tmp_path / "fake"
     executable(fake / "bin/mise", MISE)
     executable(fake / "node/bin/node", '#!/bin/sh\nexec /bin/sh "$@"\n')
-    executable(fake / "node/bin/npm", NPM_LOCK)
+    executable(fake / "node/lib/node_modules/npm/bin/npm-cli.js", NPM_LOCK)
     if report is not None:
         (fake / "report").write_text(report)
     monkeypatch.setenv("PATH", f"{fake / 'bin'}:/usr/bin:/bin")
@@ -306,7 +310,7 @@ LOCKED = {"packages": {"": {"dependencies": {"eslint": "10.15.0"}}}}
 def evaluate_on_node(tmp_path, monkeypatch, report=None, failure=None):
     """Run a program in an install of ESLint 10.15.0 with stand-ins, and the fakes."""
     lock, fake = lock_on_node(tmp_path, monkeypatch, report)
-    executable(fake / "node/bin/npm", NPM_CI)
+    executable(fake / "node/lib/node_modules/npm/bin/npm-cli.js", NPM_CI)
     if failure is not None:
         (fake / "node-report").write_text(failure)
     npm = authoring.Releases("git", tmp_path / "scratch", "gateseal policy lock")
@@ -375,7 +379,12 @@ def test_the_lock_records_node_as_mise_installs_it_and_checks_no_program():
             "version": VERSION,
             "minimum_mise": "2026.10.19",
             "platforms": {
-                platform: archive | {"executable": "bin/node"}
+                platform: archive
+                | {
+                    "executable": "node.exe"
+                    if platform == "windows-x64"
+                    else "bin/node"
+                }
                 for platform, archive in record.items()
             },
         },
@@ -394,8 +403,8 @@ def test_a_record_of_another_node_or_other_platforms_is_stale():
     assert failure.code == "policy_lock_stale"
     assert str(failure) == (
         f"policy.lock records node {VERSION} for linux-arm64, linux-x64, "
-        "macos-arm64, but gateseal prepares node 24.22.4, which policy.toml "
-        "pins, for linux-arm64, linux-x64, macos-arm64."
+        "macos-arm64, windows-x64, but gateseal prepares node 24.22.4, which "
+        "policy.toml pins, for linux-arm64, linux-x64, macos-arm64, windows-x64."
     )
     record = node_record()
     record["platforms"]["plan9-mips"] = record["platforms"]["linux-x64"]
@@ -407,7 +416,11 @@ def test_a_record_of_another_node_or_other_platforms_is_stale():
 def test_a_record_locked_before_a_machine_had_a_row_still_reads():
     record = node_record()
     del record["platforms"]["linux-arm64"]
-    assert set(read_node(VERSION, record).platforms) == {"linux-x64", "macos-arm64"}
+    assert set(read_node(VERSION, record).platforms) == {
+        "linux-x64",
+        "macos-arm64",
+        "windows-x64",
+    }
 
 
 @pytest.mark.parametrize(

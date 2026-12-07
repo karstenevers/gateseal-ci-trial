@@ -12,6 +12,7 @@ lockfile, so the project's own test runner is a real install.
 """
 
 import json
+import os
 import re
 import shutil
 import sys
@@ -19,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from conftest import on_machine
+from conftest import ON_WINDOWS, UNIX_NAMES, on_machine
 from installation import process, success
 
 pytestmark = pytest.mark.integration
@@ -290,14 +291,12 @@ def module_jest_shop(installed, tmp_path_factory):
     return adopted(installed, root, files, JEST)
 
 
-def copied(shop, tmp_path):
+def copied(shop, tmp_path, name="clone [ü]"):
     """Return a copy of the adopted clone and its remote.
 
     The clone's folder has brackets, which StrykerJS reads as a pattern.
     """
-    copy = Shop(
-        tmp_path / "clone [ü]", tmp_path / "remote.git", shop.env, shop.capabilities
-    )
+    copy = Shop(tmp_path / name, tmp_path / "remote.git", shop.env, shop.capabilities)
     shutil.copytree(shop.remote, copy.remote)
     shutil.copytree(shop.clone, copy.clone, symlinks=True)
     copy.git("remote", "set-url", "origin", str(copy.remote))
@@ -311,7 +310,9 @@ def shop(module_shop, tmp_path):
 
 @pytest.fixture
 def jest_shop(module_jest_shop, tmp_path):
-    return copied(module_jest_shop, tmp_path)
+    # Jest on Windows measures no file of a folder with brackets.
+    name = "clone ü" if ON_WINDOWS else "clone [ü]"
+    return copied(module_jest_shop, tmp_path, name)
 
 
 def gate(installed, shop, base, head, code):
@@ -331,8 +332,8 @@ def details(result):
 
 def survivors(shown):
     """Return the file and line of each mutant that StrykerJS says no test killed."""
-    found = r"^\[(?:Survived|NoCoverage)\] \w+\n(\S.*:\d+):\d+$"
-    return set(re.findall(found, shown, re.M))
+    found = r"^\[(?:Survived|NoCoverage)\] \w+\r?\n(\S.*:\d+):\d+\r?$"
+    return {name.replace(os.sep, "/") for name in re.findall(found, shown, re.M)}
 
 
 def measured_by_v8(shop):
@@ -580,6 +581,7 @@ def test_a_stryker_configuration_of_the_repository_lowers_no_threshold(shop):
     assert survivors(shown) == {"src/pricing.ts:5", "src/pricing.ts:6"}, shown
 
 
+@UNIX_NAMES
 def test_a_changed_file_with_an_odd_name_is_mutated(shop):
     """StrykerJS reads each name as a pattern, in which a bracket has a meaning."""
     name = "src/price list (old) [1] ü*.ts"
@@ -593,7 +595,9 @@ def test_a_changed_file_with_an_odd_name_is_mutated(shop):
     assert survivors(shown) == {f"{name}:3"}, shown
 
 
-@pytest.mark.parametrize("name", ["src/{a,b}.ts", "src/a\\b.ts"])
+@pytest.mark.parametrize(
+    "name", ["src/{a,b}.ts", pytest.param("src/a\\b.ts", marks=UNIX_NAMES)]
+)
 def test_a_changed_file_that_stryker_cannot_name_stops_the_push(shop, name):
     shop.commit({name: DISCOUNT})
     code, shown = shop.push()
@@ -652,7 +656,7 @@ def test_jest_writes_the_report_that_the_crap_hook_scores(installed, jest_shop):
     code, shown = jest_shop.push()
     assert code == 1, shown
     assert jest_shop.statuses(shown) == ["Passed", "Failed", "Failed"], shown
-    assert re.search(r"src/pricing\.ts\s+shipping\s+20\.00", shown)
+    assert re.search(r"src[/\\]pricing\.ts\s+shipping\s+20\.00", shown), shown
     assert "src/pricing.ts:5" in survivors(shown)
     _, hooks = gate(installed, jest_shop, base, untested, 1)
     assert hooks["jest-coverage"] == "passed"

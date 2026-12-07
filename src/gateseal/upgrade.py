@@ -286,6 +286,12 @@ def _newest(
     with sources.remote(git, preparation, current.repository) as origin:
         tags = origin.tags()
     tag = sources.newest_release(current.tag, tags)
+    if tag is None:
+        unnumbered = (
+            f"The policy tag {current.tag} has no version number, so no tag is "
+            "its newer release. Select a numbered release with --policy-tag."
+        )
+        return request, (Note("info", "policy_release", unnumbered),)
     if tag == current.tag:
         return request, ()
     return replace(request, policy=lock.PolicyRequest(commit=tags[tag], tag=tag)), ()

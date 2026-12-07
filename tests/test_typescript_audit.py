@@ -41,8 +41,10 @@ RECORD = {
     ],
 }
 """A record for minimist below 1.2.6, written for the tests."""
-CACHES = (".cache", "Library/Caches")
-"""The user cache folder below HOME on Linux and on macOS."""
+CACHES = (".cache", "Library/Caches", "AppData/Local/Temp")
+"""Where OSV-Scanner keeps its database below HOME: the user cache folder on
+Linux and on macOS, and the temporary folder on Windows, where mise passes a
+hook's program no LOCALAPPDATA."""
 DEFINITION = (
     files("gateseal").joinpath("data", "tools", "osv-scanner.tool.toml").read_text()
 )
@@ -171,7 +173,9 @@ def adopt(installed, root, files, env=None, source=()):
 
 def audited(installed, origin, root, tag, files):
     """Return a consumer of the team release tag with files, and its environment."""
-    env = environment(installed, origin)
+    temporary = Path(installed.environment["HOME"], CACHES[-1])
+    temporary.mkdir(parents=True, exist_ok=True)
+    env = environment(installed, origin) | dict(TMP=str(temporary), TEMP=str(temporary))
     consumer = clone(root / "origin", root / "consumer")
     source = ("--policy", URL, "--policy-path", "policy", "--policy-tag", tag)
     return adopt(installed, consumer, files, env, source), env
@@ -199,7 +203,7 @@ def test_the_audit_runs_only_in_the_gate(installed, origin, recorded, tmp_path):
     runs at the push.
     """
     consumer, env = audited(installed, origin, tmp_path, "v1", project("1.2.5"))
-    write(consumer, {"scripts/ready.sh": "#!/bin/sh\necho ready\n"})
+    write(consumer, {"scripts/ready.sh": "#!/usr/bin/env sh\necho ready\n"})
     (consumer / "scripts/ready.sh").chmod(0o755)
     manifest = consumer / "gateseal.toml"
     manifest.write_text(

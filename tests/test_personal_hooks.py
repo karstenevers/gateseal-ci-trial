@@ -21,7 +21,7 @@ def test_personal_hooks_run_before_the_policy_hooks(installed, adopted):
     success(["git", "config", "hook.audit.event", "pre-commit"], adopted)
     success(["git", "config", "hook.audit.command", f'echo config >> "{log}"'], adopted)
     legacy = git_path(adopted, "hooks/pre-commit.legacy")
-    legacy.write_text(f'#!/bin/sh\necho legacy >> "{log}"\n')
+    legacy.write_text(f'#!/usr/bin/env sh\necho legacy >> "{log}"\n')
     os.chmod(legacy, 0o755)
     (adopted / "notes.txt").write_bytes(b"trailing space  \n")
     success(["git", "add", "notes.txt"], adopted)

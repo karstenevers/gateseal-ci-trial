@@ -5,13 +5,14 @@ scope = "files"
 [source]
 repository = "https://github.com/betterleaks/betterleaks"
 tag = "v{version}"
-archive = "betterleaks_{version}_{platform}.tar.gz"
+archive = "betterleaks_{version}_{platform}"
 checksums = "checksums.txt"
 
 [source.platforms]
-linux-arm64 = "linux_arm64"
-linux-x64 = "linux_x64"
-macos-arm64 = "darwin_arm64"
+linux-arm64 = "linux_arm64.tar.gz"
+linux-x64 = "linux_x64.tar.gz"
+macos-arm64 = "darwin_arm64.tar.gz"
+windows-x64 = "windows_x64.zip"
 
 [configuration]
 format = "toml"

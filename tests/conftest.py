@@ -19,6 +19,7 @@ from gateseal.tools.release_binary import BinaryTool
 from gateseal.worktree import Worktree
 from installation import (
     clone,
+    home_environment,
     install,
     next_release,
     package_version,
@@ -97,6 +98,20 @@ def named_flags(text):
     return {word.strip(",.;") for word in text.split() if word.startswith("--")}
 
 
+def native(name):
+    """Return the path name as a tool prints it, with the system's separator."""
+    return os.path.normpath(name)
+
+
+def without_gateseal(path):
+    """Return the folders of path that hold no gateseal command."""
+    return os.pathsep.join(
+        entry
+        for entry in path.split(os.pathsep)
+        if shutil.which("gateseal", path=entry) is None
+    )
+
+
 def remove_tree(path):
     """Delete the tree at path, whose Git packs Windows keeps while read-only."""
     for folder, _, names in os.walk(path):
@@ -116,15 +131,11 @@ def commit_hygiene(root, env=None):
     bad = root / "hygiene.txt"
     bad.write_bytes(b"trailing space  \n")
     success(["git", "add", bad.name], root)
-    failed = process(["/usr/bin/git", "commit", "-m", "Bad hygiene"], root, env)
+    failed = process([SYSTEM_GIT, "commit", "-m", "Bad hygiene"], root, env)
     assert failed.returncode != 0, failed.stdout + failed.stderr
     assert bad.read_bytes() == b"trailing space\n"
     success(["git", "add", bad.name], root)
-    success(["/usr/bin/git", "commit", "-m", "Fixed hygiene"], root, env)
-
-
-MACHINE = ("HOME", "GIT_CONFIG_GLOBAL", "PRE_COMMIT_HOME")
-"""The variables that name a home, its global Git configuration and its hooks."""
+    success([SYSTEM_GIT, "commit", "-m", "Fixed hygiene"], root, env)
 
 
 if os.name == "nt":
@@ -139,6 +150,9 @@ else:
     SYSTEM_PATH = ["/usr/bin", "/bin"]
 """The folders of a PATH that holds the system's programs and Git but no mise."""
 
+SYSTEM_GIT = shutil.which("git", path=os.pathsep.join(SYSTEM_PATH))
+"""The system's Git, which no test's PATH replaces."""
+
 ON_WINDOWS = os.name == "nt"
 
 LINUX_CI = pytest.mark.skipif(ON_WINDOWS, reason="The CI job runs bash on Linux.")
@@ -147,12 +161,32 @@ LINUX_CI = pytest.mark.skipif(ON_WINDOWS, reason="The CI job runs bash on Linux.
 MODE_BITS = pytest.mark.skipif(ON_WINDOWS, reason="Windows keeps no Unix mode bits.")
 """Skip a test of a file mode, a guarantee that only Unix gives."""
 
+SH_HOOK = pytest.mark.skipif(
+    ON_WINDOWS,
+    reason="pre-commit on Windows starts no hook that begins with #!/bin/sh.",
+)
+"""Skip a test in which pre-commit alone keeps the push hook of Git LFS."""
+
+UNIX_NAMES = pytest.mark.skipif(
+    ON_WINDOWS, reason='Windows takes no file name with *, " or a backslash.'
+)
+"""Skip a test of a file name that only Unix takes."""
+
+MYPY_EXAMPLE = pytest.mark.skipif(
+    ON_WINDOWS,
+    reason="The how-to's mypy names its environment's Python by the Unix path.",
+)
+"""Skip a test that runs the mypy example of docs/add-a-tool.md."""
+
 NODE_ON_WINDOWS = pytest.mark.skipif(
     ON_WINDOWS,
-    reason="Node and the tools from npm start on Windows once Node has a Windows "
-    "download.",
+    reason="The stand-ins of Node, npm and mise are shell scripts, which Windows "
+    "starts as no program.",
 )
 """Skip a test of starting Node, whose stand-ins start JavaScript as shell."""
+
+SCRIPTS = "Scripts" if ON_WINDOWS else "bin"
+"""The folder of a Python environment that holds its programs."""
 
 CONSUMER = "consumer space ü" + ("" if os.name == "nt" else " ")
 """A clone's folder name with a space, a non-ASCII letter and, where the system
@@ -182,17 +216,8 @@ Path.write_text = write_lf
 Path.read_text = read_utf_8
 
 
-def home_environment(home):
-    """Return the variables that make home the home, on each system.
-
-    Python reads USERPROFILE for the home on Windows, and Git reads HOME.
-    """
-    return dict(
-        HOME=str(home),
-        USERPROFILE=str(home),
-        GIT_CONFIG_GLOBAL=str(home / ".gitconfig"),
-        PRE_COMMIT_HOME=str(home / "pre-commit home"),
-    )
+MACHINE = tuple(home_environment(Path()))
+"""The variables that name a home, its global Git configuration and its hooks."""
 
 
 def pytest_configure(config):
@@ -252,11 +277,10 @@ def make_home(home):
 
 @pytest.fixture(autouse=True)
 def supported_machine(monkeypatch):
-    """Report Linux on x86-64 on a machine that has no row, such as Windows.
+    """Report Linux on x86-64 on a machine that has no row.
 
-    No tool has a Windows download yet, so a test that commits or fetches with
-    stand-ins runs there as on Linux. A test of an unsupported machine sets
-    its own platform.
+    A test that commits or fetches with stand-ins then runs there as on
+    Linux. A test of an unsupported machine sets its own platform.
     """
     if platforms.machine() is None:
         monkeypatch.setattr(platforms.platform, "system", lambda: "Linux")

@@ -206,7 +206,7 @@ def test_a_machine_without_an_archive_stops_before_any_download(
     )
     assert failed.next_step == (
         f"Run the checks on a machine that {name} has an archive for: "
-        "linux-arm64, linux-x64, macos-arm64."
+        "linux-arm64, linux-x64, macos-arm64, windows-x64."
     )
     assert installers.mise.calls() == installers.pre_commit.calls() == []
 

@@ -11,7 +11,7 @@ from installation import clone, process, success
 
 pytestmark = pytest.mark.integration
 
-SCRIPT = """#!/bin/sh
+SCRIPT = """#!/usr/bin/env sh
 for file in "$@"; do
   if grep -q DO-NOT-COMMIT "$file"; then
     echo "$file says DO-NOT-COMMIT"

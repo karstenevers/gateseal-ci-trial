@@ -51,7 +51,8 @@ def on_pinned_node(manager: PackageManager) -> tuple[list[str], dict[str, str]]:
     version, archives = npm_tool.locked_node()
     node = npm_tool.pinned_node(version, archives)
     if manager.tree is None:
-        return npm_tool.on_node(node, os.path.join(node, manager.name))
+        npm = os.path.join(npm_tool.npm_folder(node), "bin", "npm-cli.js")
+        return npm_tool.on_node(node, npm)
     folder = npm_tool.install(
         node, version, manager.name, manager.tree.lockfile.decode()
     )

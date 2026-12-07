@@ -60,10 +60,9 @@ VARIABLE = re.compile("npm_config_(proxy|https_proxy|noproxy|cafile|registry)", 
 """An npm_config_ variable that npm may read."""
 
 CHECK_INSTALL = """
-const [dir] = process.argv.slice(1);
+const [dir, npm] = process.argv.slice(1);
 const read = (name) => JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
 const { packages } = read("node_modules/.package-lock.json");
-const npm = path.join(process.execPath, "../../lib/node_modules/npm");
 const checks = require(path.join(npm, "node_modules/npm-install-checks"));
 for (const [name, entry] of Object.entries(read("package-lock.json").packages)) {
   try { checks.checkPlatform(entry); } catch { continue; }
@@ -73,8 +72,9 @@ for (const [name, entry] of Object.entries(read("package-lock.json").packages)) 
   }
 }
 """
-"""node -e CHECK_INSTALL DIR: fail unless the install DIR is complete.
+"""node -e CHECK_INSTALL DIR NPM: fail unless the install DIR is complete.
 
+NPM is npm_folder's folder.
 npm's record of the install must list each package made for this platform:
 npm ci exits 0 without one that it cannot download or whose hash differs.
 """
@@ -108,7 +108,10 @@ def mise_names(
 
 
 def pinned_node(version: str, archives: Mapping[str, tuple[str, str]]) -> str:
-    """Return the bin folder of the Node that mise installed from archives.
+    """Return the folder of node in the Node that mise installed from archives.
+
+    Node's archive holds its programs in a bin folder, and the one for Windows
+    at its top.
 
     mise exec installs a missing Node unless the user turned its auto-install
     off. Only mise where then says whether the install exists: without it,
@@ -129,7 +132,21 @@ def pinned_node(version: str, archives: Mapping[str, tuple[str, str]]) -> str:
             f"mise has no install of Node {version}, the pinned Node. "
             "Turn the auto-install of mise on."
         )
-    return os.path.join(os.fsdecode(found.stdout.strip()), "bin")
+    install = os.fsdecode(found.stdout.strip())
+    programs = os.path.join(install, "bin")
+    return programs if os.path.isdir(programs) else install
+
+
+def npm_folder(node: str) -> str:
+    """Return the folder of npm in the Node whose programs pinned_node's node holds.
+
+    Node's archive holds npm in lib/node_modules beside the bin folder, and
+    the one for Windows in node_modules beside node.
+    """
+    beside = os.path.join(node, "node_modules", "npm")
+    if os.path.isdir(beside):
+        return beside
+    return os.path.join(os.path.dirname(node), "lib", "node_modules", "npm")
 
 
 def _mise_install(
@@ -138,10 +155,14 @@ def _mise_install(
     subprocess.CompletedProcess[bytes], subprocess.CompletedProcess[bytes] | None
 ]:
     """Return mise where's answer for install, and mise exec's if it ran first."""
-    import shutil
+    from gateseal.programs import find_program
 
-    # Windows starts a bare name only if it ends in .exe; which finds any.
-    mise = shutil.which("mise") or "mise"  # pytestmut: skip -- only Windows tells
+    mise = find_program("mise")
+    if mise is None:
+        raise Stopped(
+            f"Node {version}, the pinned Node, needs mise, and none is on PATH. "
+            "Install mise."
+        )
     where = [mise, "--no-config", "where", install]
     installed = None
     try:
@@ -151,11 +172,6 @@ def _mise_install(
             exec_ = [mise, "--no-config", "exec", request, "--", *nothing]
             installed = subprocess.run(exec_, capture_output=True)
             found = subprocess.run(where, capture_output=True)
-    except FileNotFoundError:
-        raise Stopped(
-            f"Node {version}, the pinned Node, needs mise, and none is on PATH. "
-            "Install mise."
-        ) from None
     except OSError as error:
         raise Stopped(
             f"Node {version}, the pinned Node, needs mise, and the mise on PATH "
@@ -195,7 +211,9 @@ def start(
     try:
         return subprocess.run(command, cwd=cwd, env=env, stdout=stdout).returncode
     except OSError as error:
-        folder = os.path.dirname(os.path.dirname(command[0]))
+        folder = os.path.dirname(command[0])
+        if os.path.basename(folder) == "bin":
+            folder = os.path.dirname(folder)
         raise Stopped(
             f"The pinned Node in {folder} cannot start: {error.strerror}. "
             "Delete the folder, and the next start lets mise install it again."
@@ -229,7 +247,8 @@ def npm_in(
         file.writelines(line + b"\n" for line in lines)
     with open(os.path.join(real, settings["globalconfig"]), "wb"):
         pass
-    command, env = on_node(node, os.path.join(node, "npm"), [*args, "--prefix", real])
+    npm = os.path.join(npm_folder(node), "bin", "npm-cli.js")
+    command, env = on_node(node, npm, [*args, "--prefix", real])
     for name, file in (*settings.items(), ("cache", ".npm")):
         command += [f"--{name}", os.path.join(real, file)]
     command += ["--ignore-scripts", "--no-audit", "--no-update-notifier"]
@@ -297,7 +316,7 @@ def install(node: str, version: str, name: str, lockfile: str) -> str:
         shutil.rmtree(os.path.join(new, ".npm"), ignore_errors=True)
         os.remove(os.path.join(new, ".npmrc"))
         os.remove(os.path.join(new, ".npmrc-global"))
-        check, env = on_node(node, "-e", [CHECK_INSTALL, new])
+        check, env = on_node(node, "-e", [CHECK_INSTALL, new, npm_folder(node)])
         if failed or start(check, env):
             raise Stopped(f"npm cannot install the locked packages of {name}.")
         try:

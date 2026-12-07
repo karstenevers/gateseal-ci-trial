@@ -97,6 +97,7 @@ def job(gateseal, github, tmp_path):
         "GITHUB_REPOSITORY": "team/app",
         "GITHUB_REPOSITORY_OWNER": "team",
         "GITHUB_REF_NAME": "main",
+        "GITHUB_REF_TYPE": "branch",
         "GATESEAL_UPGRADE_TOKEN": "upgrade-secret",
     }
     flags = ["--policy", URL, "--policy-path", "policy", "--policy-tag", "v1"]
@@ -134,7 +135,8 @@ def test_a_newer_release_becomes_one_pull_request_that_later_runs_update(
     success(["git", "add", "staged.txt"], consumer)
     trace = consumer.parent / "trace"
     traced = {"GIT_TRACE2_EVENT": str(trace), "GIT_TRACE2_CONFIG_PARAMS": "http.*"}
-    result = offer(gateseal, consumer, env | traced)
+    arguments = ["upgrade", "--newest-policy", "--pull-request"]
+    result = gateseal(consumer, *arguments, env=env | traced)
     header = f"http.{hosted.as_uri()}.extraheader"
     secret = base64.b64encode(b"x-access-token:upgrade-secret").decode()
     pushes = [
@@ -188,6 +190,16 @@ def test_a_job_without_the_token_names_the_secret_before_a_release_needs_it(
     refused = offer(gateseal, consumer, env, code=4)
     assert refused["code"] == "missing_token"
     assert "secret named GATESEAL_UPGRADE_TOKEN" in refused["next_steps"][0]
+    assert github.requests == []
+    assert success(["git", "branch", "--list", BRANCH], hosted).stdout == ""
+
+
+def test_a_job_on_a_tag_asks_for_a_branch_before_it_pushes(gateseal, job, github):
+    consumer, hosted, env = job
+    on_tag = env | {"GITHUB_REF_TYPE": "tag"}
+    refused = offer(gateseal, consumer, on_tag, code=2)
+    assert refused["code"] == "invalid_invocation"
+    assert refused["next_steps"] == ["Start the workflow on a branch."]
     assert github.requests == []
     assert success(["git", "branch", "--list", BRANCH], hosted).stdout == ""
 

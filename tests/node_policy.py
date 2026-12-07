@@ -10,7 +10,7 @@ import json
 from base64 import b64encode
 
 import pytest
-from gateseal import authoring
+from gateseal import authoring, platforms
 from gateseal.tools.model import MissingUpstream
 from gateseal.validation import canonical
 from test_team_tools import Upstream as TeamUpstream
@@ -21,6 +21,8 @@ DIST = f"https://nodejs.org/dist/v{VERSION}/"
 ARM = f"node-v{VERSION}-linux-arm64.tar.gz"
 LINUX = f"node-v{VERSION}-linux-x64.tar.gz"
 MACOS = f"node-v{VERSION}-darwin-arm64.tar.gz"
+WINDOWS = f"node-v{VERSION}-win-x64.zip"
+ARCHIVES = [DIST + name for name in (ARM, LINUX, MACOS, WINDOWS)]
 SHASUMS = DIST + "SHASUMS256.txt"
 
 PRETTIER = "3.10.1"
@@ -92,15 +94,11 @@ def node_files(version=VERSION):
     The listing names a file gateseal never asks for too, as the real one does.
     """
     base = f"https://nodejs.org/dist/v{version}/"
-    names = (
-        f"node-v{version}-darwin-arm64.tar.gz",
-        f"node-v{version}-linux-arm64.tar.gz",
-        f"node-v{version}-linux-x64.tar.gz",
-    )
+    names = [row.node.format(version=version) for row in platforms.MACHINES]
     files = {base + name: f"{name} bytes".encode() for name in names}
     listing = "".join(
         f"{sha(f'{name} bytes'.encode())}  {name}\n"
-        for name in (*names, f"node-v{version}-win-x64.zip")
+        for name in (*names, f"node-v{version}-win-x64.7z")
     )
     return {base + "SHASUMS256.txt": listing.encode()} | files
 
@@ -110,15 +108,11 @@ def node_record(version=VERSION):
     base = f"https://nodejs.org/dist/v{version}/"
     return {
         "platforms": {
-            platform: {
-                "sha256": sha(f"node-v{version}-{name}.tar.gz bytes".encode()),
-                "url": f"{base}node-v{version}-{name}.tar.gz",
+            row.name: {
+                "sha256": sha(f"{row.node.format(version=version)} bytes".encode()),
+                "url": base + row.node.format(version=version),
             }
-            for platform, name in (
-                ("linux-arm64", "linux-arm64"),
-                ("linux-x64", "linux-x64"),
-                ("macos-arm64", "darwin-arm64"),
-            )
+            for row in sorted(platforms.MACHINES, key=lambda row: row.name)
         },
         "version": version,
     }

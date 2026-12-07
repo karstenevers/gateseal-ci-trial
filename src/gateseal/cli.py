@@ -467,5 +467,10 @@ def main(argv: list[str] | None = None) -> int:
             next_steps=(exc.next_step,) if exc.next_step else (),
             details=exc.details,
         )
+    # Windows gives a file or a pipe the system code page, which lacks
+    # characters that a path or a tool's output holds.
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8", errors=sys.stdout.errors)
     print(_output(result, as_json, full, provider))
     return result.exit_code

@@ -8,7 +8,6 @@ import contextlib
 import hashlib
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
@@ -18,9 +17,10 @@ from pathlib import Path
 
 from gateseal.diagnostics import GatesealError
 from gateseal.environments import clean_environment
-from gateseal.managed_files import open_directory, read, write_atomic
+from gateseal.managed_files import open_directory, read, remove_tree, write_atomic
 from gateseal.manifest import GitSource
 from gateseal.policy import Policy, content_stream, load_policy, load_policy_stream
+from gateseal.programs import find_program
 
 STORE = "policies"
 """The directory of stored releases, inside a worktree's preparation directory."""
@@ -99,8 +99,11 @@ def _stop(process: subprocess.Popen[bytes]) -> None:
     """
     if sys.platform == "win32":
         # pytestmut: off -- only Windows runs it
-        tree = ["taskkill", "/F", "/T", "/PID", str(process.pid)]
-        subprocess.run(tree, capture_output=True, check=False)
+        taskkill = find_program("taskkill")
+        if taskkill is not None:
+            tree = [taskkill, "/F", "/T", "/PID", str(process.pid)]
+            subprocess.run(tree, capture_output=True, check=False)
+        process.kill()
         # pytestmut: on
     else:
         with contextlib.suppress(ProcessLookupError):
@@ -112,17 +115,17 @@ RELEASE = re.compile(r"(.*?)([0-9]+(?:\.[0-9]+)*)")
 """A release tag: a name, then a version of numbers with dots between them."""
 
 
-def newest_release(current: str, tags: Iterable[str]) -> str:
+def newest_release(current: str, tags: Iterable[str]) -> str | None:
     """Return the newest release tag of the series that current belongs to.
 
     A series is every tag with current's name and a version, such as
     team-2026.12 and team-2027.01, and its newest tag has the highest
     version, number by number. Every other tag is no release of the series.
-    A current tag without a version has no series, so it stays.
+    A current tag without a version has no series, so it has no newest tag.
     """
     own = RELEASE.fullmatch(current)
     if own is None:
-        return current
+        return None
 
     def version(tag: str) -> tuple[int, ...]:
         return tuple(int(number) for number in tag[len(own[1]) :].split("."))
@@ -362,7 +365,7 @@ def remote(
         origin.checked("config", "remote.origin.url", repository)
         yield origin
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory)
 
 
 def _name(source: GitSource, digest: str) -> str:

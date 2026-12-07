@@ -13,10 +13,12 @@ from pathlib import Path
 
 import pytest
 import yaml
+from conftest import ON_WINDOWS
 from gateseal import authoring, uv_tool
 from gateseal.compiler_release import UV_TOOL_HOOK, UV_TOOL_HOOK_NAME
 from gateseal.policy import load_policy_tree
 from gateseal.tools.model import OWNED
+from stand_ins import executable, program
 from test_team_tools import upstream  # noqa: F401
 from test_uv_project import typed
 
@@ -83,9 +85,31 @@ def test_the_hook_imports_no_module_of_the_python_path(tmp_path):
 def test_a_missing_uv_stops_the_hook_with_127(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("PATH", str(tmp_path))
     assert uv_tool.run(["demo", "--", "demo"]) == 127
+    assert capsys.readouterr().err == (
+        "The tool demo runs with uv, and no uv is on PATH. "
+        "Install uv, or put it on PATH.\n"
+    )
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows finds no program without an ending.")
+def test_a_uv_that_cannot_start_stops_the_hook_with_127(tmp_path, monkeypatch, capsys):
+    executable(tmp_path / "uv", "no program")
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert uv_tool.run(["demo", "--", "demo"]) == 127
     err = capsys.readouterr().err
     assert err.startswith("The tool demo runs with uv, and uv cannot start: ")
     assert err.endswith(". Install uv, or put it on PATH.\n")
+
+
+def test_a_uv_in_the_working_folder_does_not_start(tmp_path, monkeypatch, capfd):
+    """Windows would start uv.EXE from the working folder, the repository."""
+    program(tmp_path / "repository" / "uv", "say('planted')\n")
+    (tmp_path / "empty").mkdir()
+    monkeypatch.chdir(tmp_path / "repository")
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert uv_tool.run(["demo", "--", "demo"]) == 127
+    out, err = capfd.readouterr()
+    assert (out, "no uv is on PATH" in err) == ("", True)
 
 
 def test_the_history_scan_starts_the_hook_of_the_gateseal_that_runs(
@@ -110,7 +134,7 @@ def test_the_history_scan_starts_the_hook_of_the_gateseal_that_runs(
         program, cwd=repository, env=env, capture_output=True, text=True
     )
     assert (ran.returncode, ran.stdout) == (uv_tool.STOPPED, "")
-    assert ran.stderr.startswith("The tool mypy runs with uv, and uv cannot start: ")
+    assert ran.stderr.startswith("The tool mypy runs with uv, and no uv is on PATH.")
 
 
 @pytest.fixture

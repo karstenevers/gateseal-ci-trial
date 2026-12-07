@@ -40,9 +40,6 @@ DIST = "https://nodejs.org/dist/v{version}"
 CHECKSUMS = "SHASUMS256.txt"
 """The release's checksum file, in sha256sum's format."""
 
-EXECUTABLE = "bin/node"
-"""The program in Node's install, as the Lock records it for each platform."""
-
 INTEGRITY = re.compile(r"sha(?:1|256|384|512)-[A-Za-z0-9+/]+={0,2}")
 """An npm integrity hash, which npm checks: a Subresource Integrity digest."""
 
@@ -140,7 +137,7 @@ class Node:
                     platform: {
                         "url": archive.url,
                         "sha256": archive.sha256,
-                        "executable": EXECUTABLE,
+                        "executable": platforms.row(platform).node_program,
                     }
                     for platform, archive in self.platforms.items()
                 },

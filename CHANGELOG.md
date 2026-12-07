@@ -15,6 +15,17 @@ change the manifest, policy or lock format, and its entry says how to move.
   a daily workflow that opens a pull request for each new release, with the
   token in the secret `GATESEAL_UPGRADE_TOKEN`. See "Follow policy releases
   automatically" in the upgrade guide.
+- A commit and a push run on Windows on x86-64, from Git Bash, PowerShell and
+  cmd. A `release-binary` definition may map `windows-x64`, and a checked
+  program may come in a zip archive. The bundled policy records the Windows
+  archives of Betterleaks, OSV-Scanner and Node. A team policy locked before
+  this release keeps loading; run `gateseal policy lock` in it to add the
+  Windows archives. On Windows, `gateseal setup --refresh` changes a kept
+  hook that starts with `#!/bin/sh`, such as the push hook of Git LFS, into
+  one that pre-commit can start. The bundled policy pins the CRAP hooks at
+  0.1.4, which match a `.crap-baseline.toml` entry to a Python file in a
+  folder on Windows. The install page lists what is tested on Windows. The
+  generated CI job still runs on Linux.
 - gateseal runs on Linux on arm64 with glibc. A commit, `gateseal fetch` and
   the CI gate work there, and a `release-binary` definition may map
   `linux-arm64`. To run the gate on an arm64 runner, name it with the

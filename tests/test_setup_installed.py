@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from installation import process, share_uv_pythons, success
+from conftest import SCRIPTS
+from installation import home_environment, process, share_uv_pythons, success
 
 PROFILES = (
     ".bashrc",
@@ -25,8 +26,10 @@ class Machine:
     home: Path
     environment: dict[str, str]
     setup: dict[str, object]
-    user_bin: list[str]
-    """The folder of the developer's own uv tools, listed before setup."""
+    user_bin: Path
+    """The folder of the developer's own uv tools."""
+    user_tools: list[str]
+    """What that folder holds before setup."""
 
     @property
     def root(self) -> Path:
@@ -48,12 +51,7 @@ def machine(installed, tmp_path_factory):
     home = base / "home"
     home.mkdir()
     share_uv_pythons(home)
-    environment = dict(
-        installed.environment,
-        HOME=str(home),
-        GIT_CONFIG_GLOBAL=str(home / ".gitconfig"),
-        PRE_COMMIT_HOME=str(base / "pre-commit home"),
-    )
+    environment = installed.environment | home_environment(home)
     environment.pop("XDG_DATA_HOME", None)
     # The developer's own pre-commit, installed with uv in uv's default folders.
     success(
@@ -61,9 +59,11 @@ def machine(installed, tmp_path_factory):
         home,
         environment,
     )
-    user_bin = sorted(os.listdir(home / ".local" / "bin"))
+    found = success(["uv", "tool", "dir", "--bin"], home, environment)
+    user_bin = Path(found.stdout.strip())
+    user_tools = sorted(os.listdir(user_bin))
     result = installed.cli(home, "setup", env=environment)
-    return Machine(home, environment, result, user_bin)
+    return Machine(home, environment, result, user_bin, user_tools)
 
 
 def test_setup_leaves_the_developers_own_pre_commit_and_path(machine):
@@ -74,18 +74,19 @@ def test_setup_leaves_the_developers_own_pre_commit_and_path(machine):
         "init.templateDir",
     ]
     user = success(
-        [machine.home / ".local/bin/pre-commit", "--version"],
+        [machine.user_bin / "pre-commit", "--version"],
         machine.home,
         machine.environment,
     )
     assert user.stdout == "pre-commit 4.6.0\n"
     owned = success(
-        [machine.root / "tools/pre-commit/bin/python", "-m", "pre_commit", "--version"],
+        [machine.root / "tools/pre-commit" / SCRIPTS / "python"]
+        + ["-m", "pre_commit", "--version"],
         machine.home,
         machine.environment,
     )
     assert owned.stdout == "pre-commit 4.7.0\n"
-    assert sorted(os.listdir(machine.home / ".local" / "bin")) == machine.user_bin
+    assert sorted(os.listdir(machine.user_bin)) == machine.user_tools
     assert [p for p in PROFILES if (machine.home / p).exists()] == []
     on_path = shutil.which("pre-commit", path=machine.environment["PATH"])
     assert on_path is None or not Path(on_path).is_relative_to(machine.home)

@@ -1,7 +1,6 @@
 """Find the worktree a command runs in, and where Git keeps its state."""
 
 import contextlib
-import shutil
 from collections.abc import Generator
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,7 +8,7 @@ from pathlib import Path
 from gateseal.diagnostics import GatesealError
 from gateseal.directory_locks import exclusive
 from gateseal.environments import tool_environment
-from gateseal.managed_files import open_directory
+from gateseal.managed_files import open_directory, remove_tree
 from gateseal.paths import resolved
 from gateseal.processes import execute, find_git
 
@@ -127,7 +126,5 @@ def operation_lock(local: Path) -> Generator[None]:
         with open_directory(local) as directory:
             for name in directory.names():
                 if name.startswith(".gateseal-"):
-                    shutil.rmtree(
-                        directory.name(name), dir_fd=directory.fd, ignore_errors=True
-                    )
+                    remove_tree(directory.name(name), directory.fd)
         yield

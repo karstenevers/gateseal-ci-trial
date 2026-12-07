@@ -2,7 +2,7 @@ import hashlib
 import json
 
 import pytest
-from conftest import BUNDLED_TOOLS, CONSUMER, on_machine, preserved
+from conftest import BUNDLED_TOOLS, CONSUMER, native, on_machine, preserved
 from gateseal.policy import load_bundled_policy
 from installation import clone, process, success
 
@@ -99,7 +99,7 @@ def test_ruff_findings_stop_the_commit_with_file_line_and_rule(installed, checke
     result, output = commit(checked)
     assert result.returncode == 1, output
     assert "ruff check" in output and "Failed" in output
-    assert "app/bad.py:1:9: F821 Undefined name `undefined_name`" in output
+    assert f"{native('app/bad.py')}:1:9: F821 Undefined name `undefined_name`" in output
     heads = success(["git", "rev-parse", "HEAD", "adopted"], checked).stdout.split()
     assert heads[0] == heads[1]
 
@@ -149,7 +149,8 @@ def test_unstaged_edits_survive_success_and_failure(installed, checked, staged, 
     if passes:
         committed = success(["git", "show", "HEAD:partial.py"], checked).stdout
         assert committed.encode() == staged
-        assert path.read_bytes() == unstaged
+        # Where core.autocrlf is on, the restored edit has the system's line ends.
+        assert path.read_bytes().replace(b"\r\n", b"\n") == unstaged
     else:
         assert success(["git", "show", ":partial.py"], checked).stdout.encode() == (
             staged
@@ -170,7 +171,7 @@ def test_repository_ruff_settings_do_not_change_the_policy(installed, checked):
     stage(checked, "nested/bad.py", UNDEFINED)
     result, output = commit(checked)
     assert result.returncode == 1, output
-    assert "nested/bad.py:1:9: F821" in output
+    assert f"{native('nested/bad.py')}:1:9: F821" in output
     assert (checked / "ruff.toml").read_bytes() == b'[lint]\nignore = ["F"]\n'
 
 
@@ -194,7 +195,7 @@ def test_run_reports_findings_as_structured_diagnostics(installed, checked):
             "origin": "built-in",
             "hook": "ruff-check",
             "stage": "run",
-            "file": "src/bad.py",
+            "file": native("src/bad.py"),
             "line": 1,
             "column": 9,
             "rule": "F821",
@@ -213,7 +214,7 @@ def test_run_reports_findings_as_structured_diagnostics(installed, checked):
         [installed.command, "--repo", checked, "run"], checked, installed.environment
     )
     assert human.returncode == 1
-    assert "src/bad.py:1:9: F821 Undefined name `undefined_name`" in human.stdout
+    assert f"{native('src/bad.py')}:1:9: F821 Undefined name" in human.stdout
 
 
 def test_configure_adds_python_through_the_manifest(installed, configured):
@@ -373,6 +374,6 @@ def test_run_reads_colored_output_and_notebook_cells(installed, checked):
     findings = [d for d in failed["diagnostics"] if d["category"] == "finding"]
     assert [
         (f["file"], f.get("cell"), f["line"], f["column"], f["rule"]) for f in findings
-    ] == [("notebooks/analysis.ipynb", 2, 2, 7, "F821")]
+    ] == [(native("notebooks/analysis.ipynb"), 2, 2, 7, "F821")]
     hooks = {d["hook"]: d for d in failed["diagnostics"] if d["category"] == "hook"}
     assert hooks["ruff-check"]["status"] == "failed"

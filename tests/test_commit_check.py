@@ -8,11 +8,9 @@ stand-in for gateseal's repository at the commit that the Lock pins.
 import json
 import os
 import re
-import shutil
-from pathlib import Path
 
 import pytest
-from conftest import published_origin, stderr_refusal
+from conftest import SCRIPTS, published_origin, stderr_refusal, without_gateseal
 from gateseal import __version__, commit_check
 from gateseal.compiler_release import PRE_COMMIT, REPOSITORY
 from gateseal.diagnostics import NEXT_STEPS
@@ -222,12 +220,7 @@ def test_a_developers_own_pre_commit_runs_the_hook_without_gateseal(
     origin = published_origin(installed, tmp_path)
     home = tmp_path / "developer ü"
     home.mkdir()
-    path = os.pathsep.join(
-        entry
-        for entry in os.environ["PATH"].split(os.pathsep)
-        if not (Path(entry) / "gateseal").exists()
-    )
-    assert shutil.which("gateseal", path=path) is None
+    path = without_gateseal(os.environ["PATH"])
     env = dict(
         os.environ,
         HOME=str(home),
@@ -246,14 +239,14 @@ def test_a_developers_own_pre_commit_runs_the_hook_without_gateseal(
     tools = home / "own pre-commit"
     success(["uv", "venv", "--quiet", "--python", python, tools], home, env)
     success(
-        ["uv", "pip", "install", "--quiet", "--python", tools / "bin" / "python"]
+        ["uv", "pip", "install", "--quiet", "--python", tools]
         + [f"pre-commit=={PRE_COMMIT}"],
         home,
         env,
     )
     clone = home / "clone"
     success(["git", "clone", "--quiet", origin, clone], home, env)
-    success([tools / "bin" / "pre-commit", "install"], clone, env)
+    success([tools / SCRIPTS / "pre-commit", "install"], clone, env)
     (clone / "notes.txt").write_text("notes\n")
     success(["git", "add", "notes.txt"], clone, env)
     committed = success(["git", "commit", "-m", "Add notes"], clone, env)
@@ -261,6 +254,8 @@ def test_a_developers_own_pre_commit_runs_the_hook_without_gateseal(
     assert re.search(r"Check files and tools against gateseal\.lock\.+Passed", shown), (
         shown
     )
-    [hook] = (home / "pre-commit home").glob("repo*/py_env-*/bin/gateseal-check")
+    [hook] = (home / "pre-commit home").glob(
+        f"repo*/py_env-*/{SCRIPTS}/gateseal-check*"
+    )
     version = success([hook.parent / "python", "--version"], clone, env).stdout
     assert version.startswith(f"Python {python}."), version

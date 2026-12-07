@@ -103,11 +103,11 @@ first line of the program."""
 
 NODE_PROGRAM = """#!/bin/sh
 [ "$1" = -e ] || exec /bin/sh "$@"
-printf '%s\\n' "$3" > "$FAKE/checked"
+printf '%s\\n' "$3" "$4" > "$FAKE/checked"
 [ ! -e "$FAKE/incomplete" ] || { echo "npm installed no package." >&2; exit 1; }
 """
-"""node -e CHECK NEW passes unless beside a file incomplete, and node runs any
-other program as a shell script."""
+"""node -e CHECK NEW NPM passes unless beside a file incomplete, and node runs
+any other program as a shell script."""
 
 
 @pytest.fixture
@@ -115,7 +115,7 @@ def root(tmp_path, monkeypatch):
     """The folder of the stand-ins, with the hook's environment around it."""
     root = tmp_path.resolve()
     executable(root / "node/bin/node", NODE_PROGRAM)
-    executable(root / "node/bin/npm", NPM)
+    executable(root / "node/lib/node_modules/npm/bin/npm-cli.js", NPM)
     executable(root / "mise/mise", MISE)
     for name in [name for name in os.environ if name.lower().startswith("npm_")]:
         monkeypatch.delenv(name)
@@ -202,7 +202,8 @@ def test_the_first_use_installs_the_lockfile_once_and_starts_the_program(
         "--no-update-notifier",
         "--logs-max=0",
     ]
-    assert (root / "checked").read_text() == f"{new}\n"
+    npm = root / "node/lib/node_modules/npm"
+    assert (root / "checked").read_text() == f"{new}\n{npm}\n"
     assert (root / "globalconfig").read_text() == ""
     assert [path.name for path in final().parent.iterdir()] == [final().name]
     assert sorted(path.name for path in final().iterdir()) == [
@@ -349,12 +350,12 @@ def test_a_node_that_mise_cannot_install_stops_the_hook_with_the_cause(
 def test_a_mise_that_cannot_start_stops_the_hook_and_names_the_node(
     root, working, monkeypatch, capfd
 ):
-    (root / "mise/mise").chmod(0o644)
+    executable(root / "mise/mise", "no program")
     assert start(monkeypatch, capfd) == (
         127,
         "",
         f"Node {VERSION}, the pinned Node, needs mise, and the mise on PATH cannot "
-        "start: Permission denied. Install mise again.\n",
+        "start: Exec format error. Install mise again.\n",
     )
 
 
@@ -545,6 +546,35 @@ def test_a_node_that_lost_its_program_stops_the_hook_and_names_it(
         127,
         "",
         f"The pinned Node in {root / 'node'} cannot start: No such file or "
+        "directory. Delete the folder, and the next start lets mise install it "
+        "again.\n",
+    )
+
+
+@pytest.fixture
+def flat_node_install(root):
+    """Move Node's programs to the top of its install, as its archive for
+    Windows holds them, with npm in node_modules beside node."""
+    (root / "node/bin/node").rename(root / "node/node")
+    (root / "node/bin").rmdir()
+    (root / "node/lib/node_modules").rename(root / "node/node_modules")
+    (root / "node/lib").rmdir()
+    return root / "node"
+
+
+def test_a_node_without_a_bin_folder_starts_from_the_top_of_its_install(
+    root, working, final, flat_node_install, monkeypatch, capfd
+):
+    status, out, err = start(monkeypatch, capfd)
+    path = f"{flat_node_install}:{final() / 'node_modules/.bin'}:{root / 'mise'}:{REST}"
+    assert (status, out, err) == (0, f"{path}\n\n", "")
+    [new, npm] = (root / "checked").read_text().splitlines()
+    assert npm == str(flat_node_install / "node_modules/npm")
+    (flat_node_install / "node").unlink()
+    assert start(monkeypatch, capfd) == (
+        127,
+        "",
+        f"The pinned Node in {flat_node_install} cannot start: No such file or "
         "directory. Delete the folder, and the next start lets mise install it "
         "again.\n",
     )

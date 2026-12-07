@@ -14,6 +14,7 @@ import mise_cache
 import pytest
 from conftest import BUNDLED_TOOLS, on_machine
 from doc_examples import example
+from gateseal.platforms import row
 from gateseal.policy import load_policy_tree
 from gateseal.validation import canonical
 from installation import clone, success
@@ -26,30 +27,38 @@ RELEASES = "https://github.com/gitleaks/gitleaks/releases/download"
 ARCHIVES = {
     "8.30.0": {
         "linux-arm64": (
-            "linux_arm64",
+            "linux_arm64.tar.gz",
             "b4cbbb6ddf7d1b2a603088cd03a4e3f7ce48ee7fd449b51f7de6ee2906f5fa2f",
         ),
         "linux-x64": (
-            "linux_x64",
+            "linux_x64.tar.gz",
             "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e",
         ),
         "macos-arm64": (
-            "darwin_arm64",
+            "darwin_arm64.tar.gz",
             "b251ab2bcd4cd8ba9e56ff37698c033ebf38582b477d21ebd86586d927cf87e7",
+        ),
+        "windows-x64": (
+            "windows_x64.zip",
+            "54fe94f644b832dd08e8c3a5915efb3bfa862386d59fb27ca0792cb687a83573",
         ),
     },
     "8.30.1": {
         "linux-arm64": (
-            "linux_arm64",
+            "linux_arm64.tar.gz",
             "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080",
         ),
         "linux-x64": (
-            "linux_x64",
+            "linux_x64.tar.gz",
             "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
         ),
         "macos-arm64": (
-            "darwin_arm64",
+            "darwin_arm64.tar.gz",
             "b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5",
+        ),
+        "windows-x64": (
+            "windows_x64.zip",
+            "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e",
         ),
     },
 }
@@ -61,9 +70,9 @@ def record(version):
     return {
         "platforms": {
             platform: {
-                "executable": "gitleaks",
+                "executable": "gitleaks" + row(platform).program,
                 "sha256": sha256,
-                "url": f"{RELEASES}/v{version}/gitleaks_{version}_{name}.tar.gz",
+                "url": f"{RELEASES}/v{version}/gitleaks_{version}_{name}",
             }
             for platform, (name, sha256) in ARCHIVES[version].items()
         }

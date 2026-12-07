@@ -10,7 +10,7 @@ import json
 import shlex
 
 import pytest
-from conftest import on_machine
+from conftest import MYPY_EXAMPLE, on_machine
 from doc_examples import DOCS
 from gateseal.validation import canonical
 from installation import clone, process, success
@@ -18,7 +18,7 @@ from mypy_policy import VERSION, add_mypy
 from team_policy import URL, environment, git, publish
 from uv_projects import TOTAL_WITH_TAX, WRONG_FIELD_TYPE, write_project
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, MYPY_EXAMPLE]
 
 PRINT_RANGE = (
     "import os, sys; "

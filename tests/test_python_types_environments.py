@@ -10,7 +10,7 @@ Pyright's name and pin stops the commit before Pyright's hook starts, and the ga
 import shutil
 
 import pytest
-from conftest import BUNDLED_TOOLS
+from conftest import BUNDLED_TOOLS, SCRIPTS
 from installation import success
 from test_python_types import commit, hooks, module_typed, typed  # noqa: F401
 from uv_projects import PYPROJECT, write_files
@@ -45,7 +45,7 @@ SHADOWED = (
 
 
 def test_the_hook_s_environment_is_its_own_and_git_ignores_it(typed):  # noqa: F811
-    assert (typed / ".gateseal/environments/pyright/bin/python").exists()
+    assert list((typed / ".gateseal/environments/pyright" / SCRIPTS).glob("python*"))
     assert not (typed / ".venv").exists()
     assert success(["git", "status", "--porcelain"], typed).stdout == ""
 
@@ -83,8 +83,7 @@ def test_an_extra_that_a_developer_installed_stays_out_of_the_hook(typed):  # no
         result, output = commit(typed)
         assert result.returncode == 1, output
         assert MISSING_IDNA in output
-        site = typed / ".venv/lib"
-        assert list(site.glob("python*/site-packages/idna/__init__.py"))
+        assert list((typed / ".venv").glob("[Ll]ib/**/site-packages/idna/__init__.py"))
     finally:
         shutil.rmtree(typed / ".venv")
 

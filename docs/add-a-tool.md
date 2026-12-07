@@ -15,13 +15,14 @@ scope = "files"
 [source]
 repository = "https://github.com/gitleaks/gitleaks"
 tag = "v{version}"
-archive = "gitleaks_{version}_{platform}.tar.gz"
+archive = "gitleaks_{version}_{platform}"
 checksums = "gitleaks_{version}_checksums.txt"
 
 [source.platforms]
-linux-arm64 = "linux_arm64"
-linux-x64 = "linux_x64"
-macos-arm64 = "darwin_arm64"
+linux-arm64 = "linux_arm64.tar.gz"
+linux-x64 = "linux_x64.tar.gz"
+macos-arm64 = "darwin_arm64.tar.gz"
+windows-x64 = "windows_x64.zip"
 
 [configuration]
 format = "toml"
@@ -207,7 +208,7 @@ mypy --with mypy==2.4.1 -- mypy --strict --python-executable .gateseal/environme
 The first argument names the tool. The hook starts `uv run --locked --exact --all-packages --no-active` with the other arguments, in the environment `.gateseal/environments/mypy`.
 
 - mypy gets its own environment, `.gateseal/environments/mypy`, with exactly the packages that the repository's `uv.lock` pins. Your `.venv` stays as it is.
-- `--python-executable` makes mypy read the packages of that environment. Without it, mypy can read a wrong version of a package that mypy and the project both install.
+- `--python-executable` makes mypy read the packages of that environment. Without it, mypy can read a wrong version of a package that mypy and the project both install. On Windows, the environment's Python is `Scripts/python.exe`, so this example runs on Linux and macOS only.
 - uv installs the default dependency groups. If the checked code imports from an extra or another group, list it in `[source]`, such as `extras = ["cli"]`.
 - With `scope = "project"`, the hook runs at every commit, and mypy checks the whole project.
 

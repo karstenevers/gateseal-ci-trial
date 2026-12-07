@@ -17,7 +17,7 @@ from team_policy import URL, environment, git, publish
 pytestmark = pytest.mark.integration
 
 SLEEP = 2
-SCRIPT = f'#!/bin/sh\nsleep {SLEEP}\n! grep -q FAIL "$@"\n'
+SCRIPT = f'#!/usr/bin/env sh\nsleep {SLEEP}\n! grep -q FAIL "$@"\n'
 TABLE = (
     "\n[hooks.slow]\n"
     'name = "Sleep, then refuse FAIL"\n'

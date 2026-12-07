@@ -56,7 +56,7 @@ def hook_repository(root, tool, hook):
     repository.mkdir()
     git(repository, "init", "--quiet", "--initial-branch=main")
     script = repository / "run.sh"
-    script.write_text("#!/bin/sh\n" + SCRIPTS[tool])
+    script.write_text("#!/usr/bin/env sh\n" + SCRIPTS[tool])
     script.chmod(0o755)
     (repository / ".pre-commit-hooks.yaml").write_text(
         f"- id: {hook}\n  name: {hook}\n  entry: run.sh\n  language: script\n"

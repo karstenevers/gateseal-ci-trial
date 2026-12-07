@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from conftest import BUNDLED_TOOLS, on_machine
+from conftest import BUNDLED_TOOLS, native, on_machine
 from installation import process, success
 
 pytestmark = pytest.mark.integration
@@ -324,7 +324,7 @@ def test_a_push_reports_the_coverage_of_its_own_test_run_alone(shop):
     code, shown = shop.push()
     assert code == 0, shown
     report = json.loads((shop.clone / ".gateseal/reports/coverage.json").read_text())
-    assert report["files"]["src/shop/pricing.py"]["missing_lines"] == [5]
+    assert report["files"][native("src/shop/pricing.py")]["missing_lines"] == [5]
 
 
 def test_a_failing_test_stops_the_push_and_the_gate_naming_it(installed, shop):

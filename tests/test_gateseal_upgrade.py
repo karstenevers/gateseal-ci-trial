@@ -8,6 +8,7 @@ whose tags gateseal_origin holds.
 
 import dataclasses
 import json
+from pathlib import Path
 
 import pytest
 from conftest import BUNDLED_MINIMUM, TRACKED, adopt, commit_hygiene
@@ -191,8 +192,9 @@ def test_a_move_fetches_with_the_worktrees_path_scoped_git_config(
     settings = tmp_path / "global.gitconfig"
     home = installed.environment["GIT_CONFIG_GLOBAL"]
     settings.write_text(
-        f"[include]\n\tpath = {home}\n"
-        f'[includeIf "gitdir:{consumer}/.git/"]\n\tpath = {scoped}\n'
+        f"[include]\n\tpath = {Path(home).as_posix()}\n"
+        f'[includeIf "gitdir:{consumer.as_posix()}/.git/"]\n'
+        f"\tpath = {scoped.as_posix()}\n"
     )
     env = dict(installed.environment, GIT_CONFIG_GLOBAL=str(settings))
     installed.cli(

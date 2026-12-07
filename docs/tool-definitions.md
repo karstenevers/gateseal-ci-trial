@@ -83,7 +83,7 @@ A `pre-commit-repository` source has an HTTPS `repository` and a `tag` pattern t
 
 ### Release binaries
 
-A `release-binary` source also has `archive`, `checksums`, and `platforms`. The archive pattern contains `{platform}` and may contain `{version}`. The checksum filename may contain `{version}`. Map at least one of `linux-x64`, `linux-arm64` and `macos-arm64` to its upstream platform name. Set `executable.name` to the bare program name.
+A `release-binary` source also has `archive`, `checksums`, and `platforms`. The archive pattern contains `{platform}` and may contain `{version}`. The checksum filename may contain `{version}`. Map at least one of `linux-x64`, `linux-arm64`, `macos-arm64` and `windows-x64` to its upstream platform name. When the archives have different endings, put the ending in each name, such as `windows_x64.zip`. Set `executable.name` to the bare program name. On Windows, gateseal adds `.exe`.
 
 mise checks the archive's recorded SHA-256 when it downloads the archive. With `executable.check_at_commit = true`, the policy lock also records the program's SHA-256, and the commit hook checks the installed copy. `gateseal run` and the CI gate do not make this check.
 

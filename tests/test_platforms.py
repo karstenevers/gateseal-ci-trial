@@ -22,7 +22,9 @@ ROW = platforms.Machine(
     "plan9-mips",
     "Plan9",
     "mips",
+    ".out",
     "node-v{version}-plan9-mips.tar.gz",
+    "node.out",
     platforms.GateDownloads(
         platforms.Download("https://example.test/uv.tar.gz", "a" * 64),
         platforms.Download("https://example.test/mise", "b" * 64),

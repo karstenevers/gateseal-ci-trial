@@ -13,7 +13,7 @@ import shutil
 from dataclasses import replace
 
 import pytest
-from archives import tar_gz
+from archives import tar_gz, zipped
 from conftest import BUNDLED_TOOLS, PIN
 from gateseal.diagnostics import GatesealError
 from gateseal.lock import compile_lock, compile_outputs
@@ -161,7 +161,7 @@ def test_a_hook_starts_its_release_binary_through_mise_with_every_archive(tmp_pa
     ]
     archives = bundled_archives()
     arm, linux = archives["linux-arm64"], archives["linux-x64"]
-    macos = archives["macos-arm64"]
+    macos, windows = archives["macos-arm64"], archives["windows-x64"]
     betterleaks = request(
         "betterleaks",
         f"platforms_linux_arm64_url={arm['url']},"
@@ -169,7 +169,9 @@ def test_a_hook_starts_its_release_binary_through_mise_with_every_archive(tmp_pa
         f"platforms_linux_x64_url={linux['url']},"
         f"platforms_linux_x64_checksum=sha256:{linux['sha256']},"
         f"platforms_macos_arm64_url={macos['url']},"
-        f"platforms_macos_arm64_checksum=sha256:{macos['sha256']}",
+        f"platforms_macos_arm64_checksum=sha256:{macos['sha256']},"
+        f"platforms_windows_x64_url={windows['url']},"
+        f"platforms_windows_x64_checksum=sha256:{windows['sha256']}",
         BETTERLEAKS_PIN,
     )
     assert found["betterleaks"][:7] == [*MISE, betterleaks, "--", "betterleaks"]
@@ -238,7 +240,7 @@ def with_betterleaks_platforms(tmp_path, change):
         (lambda platforms: platforms.clear(), "no platform"),
         (
             lambda platforms: platforms.update(plan9=platforms["linux-x64"]),
-            "linux-arm64, linux-x64, macos-arm64, plan9",
+            "linux-arm64, linux-x64, macos-arm64, plan9, windows-x64",
         ),
     ],
     ids=["none", "unknown platform"],
@@ -256,7 +258,7 @@ def test_a_record_locked_before_a_machine_had_a_row_still_loads(tmp_path):
         tmp_path, lambda platforms: platforms.pop("linux-arm64")
     )
     tool = load_policy_tree(root).tools["betterleaks"].select("1.9.0")
-    assert set(tool.release.platforms) == {"linux-x64", "macos-arm64"}
+    assert set(tool.release.platforms) == {"linux-x64", "macos-arm64", "windows-x64"}
 
 
 def test_a_capability_of_release_binaries_alone_records_no_component(tmp_path):
@@ -303,6 +305,8 @@ def release_files(line):
             "betterleaks_1.9.0_linux_x64.tar.gz",
         )
     }
+    windows = "betterleaks_1.9.0_windows_x64.zip"
+    archives[windows] = zipped(("betterleaks.exe", windows.encode()))
     text = "".join(line(name, data) for name, data in archives.items())
     return {BETTERLEAKS + "checksums.txt": text.encode()} | {
         BETTERLEAKS + name: data for name, data in archives.items()
@@ -319,15 +323,16 @@ def test_a_listing_line_as_sha256sum_writes_it_locks_its_archive():
     assert tool.source.lock(tool, USE, CATALOG, "1.9.0", None, Releases(files)) == {
         "platforms": {
             platform: {
-                "executable": "betterleaks",
-                "executable_sha256": sha(f"betterleaks_1.9.0_{name}.tar.gz".encode()),
-                "sha256": sha(files[f"{BETTERLEAKS}betterleaks_1.9.0_{name}.tar.gz"]),
-                "url": f"{BETTERLEAKS}betterleaks_1.9.0_{name}.tar.gz",
+                "executable": executable,
+                "executable_sha256": sha(f"betterleaks_1.9.0_{name}".encode()),
+                "sha256": sha(files[f"{BETTERLEAKS}betterleaks_1.9.0_{name}"]),
+                "url": f"{BETTERLEAKS}betterleaks_1.9.0_{name}",
             }
-            for platform, name in (
-                ("linux-arm64", "linux_arm64"),
-                ("linux-x64", "linux_x64"),
-                ("macos-arm64", "darwin_arm64"),
+            for platform, name, executable in (
+                ("linux-arm64", "linux_arm64.tar.gz", "betterleaks"),
+                ("linux-x64", "linux_x64.tar.gz", "betterleaks"),
+                ("macos-arm64", "darwin_arm64.tar.gz", "betterleaks"),
+                ("windows-x64", "windows_x64.zip", "betterleaks.exe"),
             )
         }
     }

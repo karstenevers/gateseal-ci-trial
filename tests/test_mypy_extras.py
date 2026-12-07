@@ -6,13 +6,13 @@ labels.py imports idna from the extra and platformdirs from the group.
 """
 
 import pytest
-from conftest import on_machine
+from conftest import MYPY_EXAMPLE, on_machine
 from installation import clone, process, success
 from mypy_policy import add_mypy
 from team_policy import URL, environment, git, publish
 from uv_projects import CHECKOUT, PRICING, PYPROJECT, write_files
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, MYPY_EXAMPLE]
 
 PROJECT = {
     "pyproject.toml": PYPROJECT

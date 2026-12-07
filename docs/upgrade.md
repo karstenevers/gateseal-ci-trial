@@ -14,7 +14,7 @@ To adopt the newest release without naming its tag, run:
 gateseal upgrade --newest-policy
 ```
 
-gateseal reads the tags of the policy repository. It selects the tag with the same name as the current tag and the highest version, such as `team-2027.01` after `team-2026.12`. It compares the versions number by number. Tags with another name, or with text after the version, are not releases of that series. When the repository is on the newest release, the command changes nothing.
+gateseal reads the tags of the policy repository. It selects the tag with the same name as the current tag and the highest version, such as `team-2027.01` after `team-2026.12`. It compares the versions number by number. Tags with another name, or with text after the version, are not releases of that series. When the repository is on the newest release, the command changes nothing. A current tag without a version, such as `stable`, has no newer release, and the command says so.
 
 To select another version that the policy reviewed, record a reason and review date. This example assumes the policy offers Betterleaks 1.8.0:
 

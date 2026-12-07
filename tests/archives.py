@@ -3,6 +3,7 @@
 import gzip
 import io
 import tarfile
+import zipfile
 
 
 def tar_gz(*members: tuple[str, bytes]) -> bytes:
@@ -21,3 +22,12 @@ def tar_gz(*members: tuple[str, bytes]) -> bytes:
                 info.size = len(data)
             bundle.addfile(info, io.BytesIO(data))
     return gzip.compress(buffer.getvalue(), mtime=0)
+
+
+def zipped(*members: tuple[str, bytes]) -> bytes:
+    """Return a zip of each named member, in order."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as bundle:
+        for name, data in members:
+            bundle.writestr(name, data)
+    return buffer.getvalue()

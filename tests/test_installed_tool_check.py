@@ -16,9 +16,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-from conftest import BUNDLED_TOOLS, stderr_refusal
+from conftest import BUNDLED_TOOLS, ON_WINDOWS, stderr_refusal
 from gateseal import commit_check
-from gateseal.platforms import machine
+from gateseal.platforms import machine, row
+from gateseal.tools.release_binary import checked_programs
 from gateseal.worktree import locate_worktree
 from installation import clone, process, success
 from stand_ins import configure, executable, program
@@ -38,12 +39,16 @@ if args[1] == "where":
     say(folder)
     sys.exit()
 bin = folder / "bin" if (folder / "bin").is_dir() else folder
-if not (bin / args[2]).exists():
+found = bin / (args[2] + {ending!r})
+if not found.exists():
     warn(f"mise ERROR {{args[2]}} is a mise bin however it is not currently active")
     sys.exit(1)
-say(bin / args[2])
+say(found)
 """
-"""A stand-in mise that says where it installed Betterleaks, once it has."""
+"""A stand-in mise that says where it installed Betterleaks, once it has.
+
+As mise does, it finds the program by the name that the hook starts.
+"""
 
 
 def request(root):
@@ -79,15 +84,21 @@ def folder(tmp_path, monkeypatch):
     """
     folder = tmp_path / "mise installs" / f"betterleaks {PIN}"
     mise = program(
-        tmp_path / "stand-in" / "mise", MISE.format(folder=str(folder), pin=PIN)
+        tmp_path / "stand-in" / "mise",
+        MISE.format(folder=str(folder), pin=PIN, ending=row(machine()).program),
     )
     monkeypatch.setenv("PATH", f"{mise.parent}{os.pathsep}{os.environ['PATH']}")
     return folder
 
 
-def install(folder, program, at="betterleaks"):
-    """Install program as Betterleaks at the path at in folder."""
-    executable(folder / at, program)
+def named(at=""):
+    """Return the path of this machine's Betterleaks program in the folder at."""
+    return f"{at}betterleaks{row(machine()).program}"
+
+
+def install(folder, program, at=""):
+    """Install program as Betterleaks in the folder at of folder."""
+    executable(folder / named(at), program)
 
 
 def edit_record(root, change):
@@ -119,8 +130,8 @@ def refusal(folder, message):
     )
 
 
-def changed(folder, at="betterleaks"):
-    path = folder / at
+def changed(folder, at=""):
+    path = folder / named(at)
     return refusal(
         folder, f"{path} is not the betterleaks {PIN} program that {LOCK} records."
     )
@@ -132,6 +143,17 @@ def starts_none(folder):
         f"mise starts no betterleaks from {folder}, where it installed betterleaks "
         f"{PIN}.",
     )
+
+
+def test_the_checked_program_has_the_name_that_the_hook_starts(staged):
+    """mise finds the program of that name as it does for the hook."""
+    native = json.loads((staged / LOCK).read_text())["native_artifacts"]
+    started = [
+        program.started
+        for platform in ("linux-x64", "windows-x64")
+        for program in checked_programs(native, platform)
+    ]
+    assert started == ["betterleaks", "betterleaks"]
 
 
 def test_a_tool_that_mise_has_not_installed_passes(staged, folder, capsys):
@@ -154,8 +176,8 @@ def test_the_program_that_mise_starts_from_the_bin_folder_is_checked(
 ):
     install(folder, SWAPPED)
     record(staged, SWAPPED)
-    install(folder, "#!/bin/sh\n", "bin/betterleaks")
-    assert hook(capsys) == (1, changed(folder, "bin/betterleaks"))
+    install(folder, "#!/bin/sh\n", "bin/")
+    assert hook(capsys) == (1, changed(folder, "bin/"))
 
 
 def test_an_install_without_its_program_fails(staged, folder, capsys):
@@ -172,7 +194,7 @@ def test_an_empty_bin_folder_fails(staged, folder, capsys):
 
 
 def test_a_folder_in_place_of_the_program_fails(staged, folder, capsys):
-    (folder / "betterleaks").mkdir(parents=True)
+    (folder / named()).mkdir(parents=True)
     assert hook(capsys) == (1, changed(folder))
 
 
@@ -221,9 +243,7 @@ def test_on_a_machine_gateseal_does_not_support_no_tool_is_checked(
     assert hook(capsys) == (0, "")
 
 
-@pytest.mark.parametrize(
-    "at", ["betterleaks", "bin/betterleaks"], ids=["installed program", "bin folder"]
-)
+@pytest.mark.parametrize("at", ["", "bin/"], ids=["installed program", "bin folder"])
 def test_a_commit_with_a_swapped_betterleaks_fails_and_names_it(
     installed, consumer, tmp_path, at
 ):
@@ -239,7 +259,7 @@ def test_a_commit_with_a_swapped_betterleaks_fails_and_names_it(
     adopt(installed, consumer, env)
     where = ["mise", "--no-config", "where", request(consumer)]
     folder = Path(success(where, consumer, dict(env, MISE_OFFLINE="1")).stdout.strip())
-    swapped = folder / at
+    swapped = folder / named(at)
     swapped.unlink(missing_ok=True)
     executable(swapped, SWAPPED)
     stage_secret(consumer)
@@ -248,6 +268,8 @@ def test_a_commit_with_a_swapped_betterleaks_fails_and_names_it(
     assert refused.returncode == 1, shown
     assert re.search(r"Check files and tools against gateseal\.lock\.+Failed", shown)
     assert f"gateseal: {swapped} is not the betterleaks {PIN} program" in shown, shown
+    if ON_WINDOWS:  # Windows starts no shell script that is named .exe.
+        return
     skipped = dict(env, SKIP="gateseal-check")
     success(["git", "commit", "-m", "Leak"], consumer, skipped)
     success(["git", "reset", "--soft", "HEAD~1"], consumer)

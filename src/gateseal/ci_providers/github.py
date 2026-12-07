@@ -320,6 +320,12 @@ def access(environment: Mapping[str, str]) -> Access:
             4,
             TOKEN_STEP,
         )
+    if environment["GITHUB_REF_TYPE"] != "branch":
+        raise GatesealError(
+            "invalid_invocation",
+            "The job runs on a tag, and a pull request needs a branch to change.",
+            next_step="Start the workflow on a branch.",
+        )
     url = f"{environment['GITHUB_SERVER_URL']}/{environment['GITHUB_REPOSITORY']}.git"
     basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
     header = {f"http.{url}.extraheader": f"AUTHORIZATION: basic {basic}"}

@@ -6,7 +6,7 @@ import stat
 import subprocess
 
 import pytest
-from conftest import TRACKED, commit_hygiene, published_origin
+from conftest import MODE_BITS, TRACKED, commit_hygiene, published_origin
 from installation import process, success
 
 pytestmark = pytest.mark.integration
@@ -53,6 +53,7 @@ def test_configure_recovers_a_lost_lock_and_manifest_edits(installed, configured
     lock.write_bytes(recompiled)
 
 
+@MODE_BITS
 @pytest.mark.parametrize(
     "name,mode",
     [
@@ -85,6 +86,7 @@ def test_tracked_file_mode_drift_is_rejected(installed, prepared, name, mode):
     assert before == {item: (prepared / item).read_bytes() for item in TRACKED}
 
 
+@MODE_BITS
 def test_private_and_read_only_policy_inputs_are_accepted(installed, prepared):
     modes = {
         "gateseal.toml": 0o400,
@@ -113,6 +115,7 @@ def test_private_and_read_only_policy_inputs_are_accepted(installed, prepared):
             (prepared / name).chmod(0o644)
 
 
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="The system makes no FIFO.")
 def test_fifo_policy_file_is_rejected_without_blocking(installed, configured):
     path = configured / ".pre-commit-config.yaml"
     original = path.read_bytes()

@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/karstenevers/gateseal/actions?query=branch%3Amain"><img alt="Status of every CI check on main" src="https://img.shields.io/github/check-runs/karstenevers/gateseal/main?label=CI&logo=github"></a>
   <a href="https://gateseal.readthedocs.io/"><img alt="Documentation build status" src="https://img.shields.io/readthedocs/gateseal?logo=readthedocs&logoColor=white&label=docs"></a>
-  <a href="docs/install.md#requirements"><img alt="platforms macOS arm64 and Linux x86-64 or arm64" src="https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x86--64%20%7C%20Linux%20arm64-3e6fa8"></a>
+  <a href="docs/install.md#requirements"><img alt="platforms macOS arm64, Linux x86-64 or arm64, and Windows x86-64" src="https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x86--64%20%7C%20Linux%20arm64%20%7C%20Windows%20x86--64-3e6fa8"></a>
   <a href="docs/install.md#requirements"><img alt="requires Git 2.54 and uv 0.13.6 or later" src="https://img.shields.io/badge/requires-Git%202.54%2B%20%7C%20uv%200.13.6%2B-3e6fa8"></a>
 </p>
 
@@ -101,7 +101,7 @@ A repository can also run its own script as a check. See [Adjust a setup](docs/a
 | | Supported | Planned |
 | --- | --- | --- |
 | CI | GitHub Actions, Azure Pipelines | |
-| Platforms | macOS on arm64, Linux on x86-64 or arm64 | Windows |
+| Platforms | macOS on arm64, Linux on x86-64 or arm64, Windows on x86-64 for commits and pushes | The CI gate on Windows |
 | Package managers | uv; npm and pnpm | |
 | Tool updates | `gateseal upgrade` to a reviewed version | Pull requests for new tool releases |
 | Policy updates | A pull request for each new policy release, on GitHub Actions | The same on Azure Pipelines |

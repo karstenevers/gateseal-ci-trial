@@ -2,7 +2,6 @@
 
 import os
 import re
-import shutil
 import subprocess
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -13,6 +12,7 @@ from time import monotonic
 
 from gateseal.diagnostics import GatesealError
 from gateseal.environments import clean_environment
+from gateseal.programs import find_program
 
 MINIMUM_GIT = "2.54.0"
 """The oldest Git that gateseal accepts. Git 2.54.0 added `git hook list`, which
@@ -38,17 +38,18 @@ def resolve_program(
 ) -> list[str]:
     """Return arguments with its program as env's PATH finds it from root.
 
-    Windows starts a program by a bare name only if it ends in .exe, and
-    finds it on the PATH of gateseal instead of env's, so gateseal finds it
-    first, as a shell in root would, a .cmd or .bat program included. A
+    A program that is named without a folder starts by the path that
+    find_program returns, a .cmd or .bat program on Windows included. A
     relative folder of the PATH counts from root, where the program starts.
     """
+    if os.path.dirname(arguments[0]):
+        return arguments
     folders = env.get("PATH", os.defpath).split(os.pathsep)
-    path = os.pathsep.join(str(root / folder) for folder in folders)
-    found = shutil.which(arguments[0], path=path)
-    # pytestmut: off -- elsewhere the system finds the same program by name
-    return arguments if found is None else [found, *arguments[1:]]
-    # pytestmut: on
+    path = os.pathsep.join(str(root / folder) for folder in folders if folder)
+    found = find_program(arguments[0], path)
+    if found is None:
+        raise FileNotFoundError(arguments[0])
+    return [found, *arguments[1:]]
 
 
 def execute(
@@ -154,7 +155,7 @@ def _unavailable() -> GatesealError:
 
 
 def find_tool(name: str) -> str:
-    found = shutil.which(name)
+    found = find_program(name)
     if found is None:
         raise GatesealError(
             "missing_prerequisite", f"Install the documented {name} prerequisite.", 4

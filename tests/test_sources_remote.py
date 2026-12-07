@@ -136,7 +136,6 @@ def test_transports_run_without_prompts(configure, preparation, tmp_path, monkey
 
 def test_a_git_that_never_finishes_is_stopped(configure, preparation, monkeypatch):
     """A server that accepts and never answers keeps git waiting until stopped."""
-    monkeypatch.setattr(sources, "TIMEOUT", 0.3)
     closed = threading.Event()
     with socket.create_server(("127.0.0.1", 0)) as server:
 
@@ -154,6 +153,8 @@ def test_a_git_that_never_finishes_is_stopped(configure, preparation, monkeypatc
         listener.start()
         repository = f"git://127.0.0.1:{server.getsockname()[1]}/policy.git"
         with sources.remote("git", preparation, repository) as remote:
+            # A loaded machine may need longer for the commands before this one.
+            monkeypatch.setattr(sources, "TIMEOUT", 0.3)
             error = refused(remote.peeled, "v1")
         assert closed.wait(2), "git still holds its connection"
     assert error.code == "policy_fetch_failed"

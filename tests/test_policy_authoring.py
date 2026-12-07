@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from archives import tar_gz
+from archives import tar_gz, zipped
 from conftest import BUNDLED_TOOLS, newer_release, reviewed_line, with_git_config
 from gateseal.policy import bundled_root
 from gateseal.tools.npm_package import NpmTool
@@ -121,11 +121,15 @@ def release(root, version, platforms=("linux_arm64", "linux_x64", "darwin_arm64"
     """Publish fake Betterleaks archives of version and their checksums.txt."""
     directory = root / RELEASES / f"v{version}"
     directory.mkdir(parents=True, exist_ok=True)
-    lines = [f"{'0' * 64}  betterleaks_{version}_windows_x64.zip"]
-    for platform in platforms:
-        name = f"betterleaks_{version}_{platform}.tar.gz"
-        (directory / name).write_bytes(archive(name))
-        lines.append(f"{hashlib.sha256(archive(name)).hexdigest()}  {name}")
+    windows = f"betterleaks_{version}_windows_x64.zip"
+    files = {windows: zipped(("betterleaks.exe", windows.encode()))} | {
+        name: archive(name)
+        for name in (f"betterleaks_{version}_{p}.tar.gz" for p in platforms)
+    }
+    lines = []
+    for name, data in files.items():
+        (directory / name).write_bytes(data)
+        lines.append(f"{hashlib.sha256(data).hexdigest()}  {name}")
     (directory / "checksums.txt").write_text("\n".join(lines) + "\n")
     return directory
 
@@ -135,7 +139,7 @@ def audit_release(root, version):
     directory = root / AUDIT_RELEASES / f"v{version}"
     directory.mkdir(parents=True)
     lines = []
-    for platform in ("linux_arm64", "linux_amd64", "darwin_arm64"):
+    for platform in ("linux_arm64", "linux_amd64", "darwin_arm64", "windows_amd64.exe"):
         name = f"osv-scanner_{platform}"
         (directory / name).write_bytes(name.encode())
         lines.append(f"{hashlib.sha256(name.encode()).hexdigest()}  {name}")

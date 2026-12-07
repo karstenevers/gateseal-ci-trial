@@ -76,7 +76,7 @@ program, *arguments = sys.argv[1:]
 if program == "-e" or "--prefix" in arguments:
     sys.exit(0)
 script = Path(__file__).parents[1] / "node.py"
-name = Path(program).name.removesuffix(".cjs")
+name = Path(program).name.removesuffix(".cjs").removesuffix("-cli.js")
 sys.exit(subprocess.run([sys.executable, script, name, *arguments]).returncode)
 """
 """The pinned Node: it passes a package manager's start to the script node.py

@@ -1,3 +1,4 @@
+import os
 import shutil
 
 import pytest
@@ -5,6 +6,7 @@ from conftest import BUNDLED_TOOLS, CONSUMER, on_machine, with_git_config
 from gateseal import fetch
 from gateseal.platforms import machine
 from installation import clone, success
+from stand_ins import program
 
 pytestmark = pytest.mark.integration
 
@@ -98,17 +100,17 @@ def test_a_download_that_fails_once_succeeds_at_the_second_attempt(
     installed, secured, tmp_path
 ):
     failed = tmp_path / "failed"
-    mise = tmp_path / "bin" / "mise"
-    mise.parent.mkdir()
-    mise.write_text(
-        "#!/bin/sh\n"
-        f'case " $* " in *" install "*) if [ ! -e "{failed}" ]; then\n'
-        f'  : > "{failed}"; echo "connection reset" >&2; exit 1\n'
-        "fi ;; esac\n"
-        f'exec "{shutil.which("mise")}" "$@"\n'
+    mise = program(
+        tmp_path / "bin" / "mise",
+        "import subprocess\n"
+        f"failed = Path({str(failed)!r})\n"
+        'if "install" in args and not failed.exists():\n'
+        "    failed.touch()\n"
+        '    warn("connection reset")\n'
+        "    sys.exit(1)\n"
+        f"sys.exit(subprocess.run([{shutil.which('mise')!r}, *args]).returncode)\n",
     )
-    mise.chmod(0o755)
-    path = f"{mise.parent}:{installed.environment['PATH']}"
+    path = os.pathsep.join([str(mise.parent), installed.environment["PATH"]])
     env = without_installs(installed, tmp_path, PATH=path)
     binary, hooks = downloads(installed.cli(secured, "fetch", env=env))
     assert failed.exists()

@@ -5,8 +5,9 @@ Guarantees this module owns, whatever a definition says:
 - Exact pin: the Policy Lock records, for each reviewed version and each
   mise platform the definition names, exactly the URL the definition derives,
   <repository>/releases/download/<tag>/<archive>, the definition's executable
-  and the SHA-256 that gateseal policy lock read from the release's checksum
-  file and checked against the downloaded archive. For an executable checked
+  with the ending of a program on that platform, and the SHA-256 that gateseal
+  policy lock read from the release's checksum file and checked against the
+  downloaded archive. For an executable checked
   at commit it also records the SHA-256 of the executable in the archive.
 - Verified acquisition: each hook starts its executable with mise exec, and
   the hook's entry names every platform's URL and checksum. mise installs the
@@ -37,8 +38,8 @@ import hashlib
 import io
 import os
 import re
-import shutil
 import tarfile
+import zipfile
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -49,6 +50,7 @@ from gateseal.compiler_release import GatesealPin
 from gateseal.diagnostics import GatesealError
 from gateseal.managed_files import LOCK
 from gateseal.processes import execute
+from gateseal.programs import find_program
 from gateseal.tools.mise import (
     MINIMUM_MISE,
     MISE,
@@ -242,7 +244,7 @@ class ReleaseBinary:
                     version,
                 )
             platforms[platform] = {
-                "executable": executable,
+                "executable": executable + machines.row(platform).program,
                 "sha256": listed[archive],
                 "url": url,
             }
@@ -274,14 +276,15 @@ class ReleaseBinary:
             at = f"{field}.platforms.{platform}"
             entry = fields(value, {"url", "sha256", "executable"} | checked, at)
             url = self.url(version, platform)
-            if entry["url"] != url or entry["executable"] != executable.name:
+            program = executable.name + machines.row(platform).program
+            if entry["url"] != url or entry["executable"] != program:
                 raise GatesealError(
-                    "invalid_field", f"{at} must name {url} and {executable.name}."
+                    "invalid_field", f"{at} must name {url} and {program}."
                 )
             archives[platform] = Archive(
                 url,
                 digest(entry["sha256"], f"{at}.sha256"),
-                executable.name,
+                program,
                 digest(entry[PROGRAM], f"{at}.{PROGRAM}") if checked else None,
             )
         return archives
@@ -325,13 +328,16 @@ def _is_digest(value: object) -> TypeGuard[str]:
 def _program_sha256(
     data: bytes, archive: Mapping[str, str], name: str, version: str
 ) -> str:
-    """Return the SHA-256 of the executable at the top of a tar.gz archive.
+    """Return the SHA-256 of the executable at the top of a tar.gz or zip archive.
 
     mise unpacks the archive into the tool's install, so the executable there
     has these bytes. Of members with one name, the last is the one unpacked.
     """
     executable = archive["executable"]
     try:
+        if zipfile.is_zipfile(io.BytesIO(data)):
+            with zipfile.ZipFile(io.BytesIO(data)) as bundle:
+                return hashlib.sha256(bundle.read(executable)).hexdigest()
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as bundle:
             members = [
                 member
@@ -342,14 +348,14 @@ def _program_sha256(
             program = bundle.extractfile(last) if last and last.isfile() else None
             if program is not None:
                 return hashlib.sha256(program.read()).hexdigest()
-    except (tarfile.TarError, OSError, EOFError):
+    except (tarfile.TarError, zipfile.BadZipFile, KeyError, OSError, EOFError):
         pass
     raise GatesealError(
         "upstream_executable_missing",
-        f"{archive['url']} is not a tar.gz archive with the file {executable} at "
-        "its top.",
+        f"{archive['url']} is not a tar.gz or zip archive with the file "
+        f"{executable} at its top.",
         next_step=f"Check that {name} {version} publishes {executable} at the top "
-        "of a tar.gz archive, or stop checking it at commit.",
+        "of a tar.gz or zip archive, or stop checking it at commit.",
     )
 
 
@@ -454,14 +460,15 @@ class BinaryTool:
 class InstalledProgram:
     """An executable checked at commit, as the Lock records it for one platform.
 
-    request is mise's request in the tool's hooks, and sha256 the SHA-256 of
-    the executable in that platform's archive.
+    request is mise's request in the tool's hooks, started the name that their
+    mise exec starts, and sha256 the SHA-256 of the executable in that
+    platform's archive.
     """
 
     tool: str
     version: str
     request: str
-    executable: str
+    started: str
     sha256: str
 
 
@@ -489,9 +496,12 @@ def checked_programs(
         here = archives.get(platform)
         if here is not None and here.executable_sha256 is not None:
             request = mise_request(name, version, archives)
+            started = Path(here.executable).name.removesuffix(
+                machines.row(platform).program
+            )
             programs.append(
                 InstalledProgram(
-                    name, version, request, here.executable, here.executable_sha256
+                    name, version, request, started, here.executable_sha256
                 )
             )
     return tuple(programs)
@@ -507,7 +517,7 @@ def check_installs(programs: Iterable[InstalledProgram], root: Path) -> None:
     mise on PATH: no hook of the tool can start it, and at its first use mise
     installs it from the archive that mise checks.
     """
-    mise = shutil.which("mise")
+    mise = find_program("mise")
     if mise is None:
         return
     env = dict(os.environ, MISE_OFFLINE="1")
@@ -528,7 +538,7 @@ def check_installs(programs: Iterable[InstalledProgram], root: Path) -> None:
                 next_step="Fix what mise reports, then commit again.",
             )
         folder = Path(where.stdout.decode().strip())
-        name = Path(program.executable).name
+        name = program.started
         which = execute(
             [mise, "--no-config", "which", name, "--tool", program.request],
             root,

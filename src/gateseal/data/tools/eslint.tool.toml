@@ -33,7 +33,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const root = process.argv[1].replace(/node_modules\/eslint\/.*$/, "");
+const root = process.argv[1].replace(/node_modules[\\/]eslint[\\/].*$/, "");
 const tool = createRequire(root);
 const load = async (name) => {
   const module = await import(pathToFileURL(tool.resolve(name)).href);

@@ -30,14 +30,18 @@ class Machine:
 
     name is mise's name for it, which a release-binary definition maps.
     system and architecture are what Python's platform module and uname -s -m
-    report. node is the name of the Node archive, with {version} in it. gate is
-    None on a machine that the generated CI job does not run on.
+    report. program is the ending of a program's file name. node is the name
+    of the Node archive, with {version} in it, and node_program the node
+    program in it. gate is None on a machine that the generated CI job does
+    not run on.
     """
 
     name: str
     system: str
     architecture: str
+    program: str
     node: str
+    node_program: str
     gate: GateDownloads | None
 
 
@@ -49,7 +53,9 @@ MACHINES: tuple[Machine, ...] = (
         "linux-x64",
         "Linux",
         "x86_64",
+        "",
         "node-v{version}-linux-x64.tar.gz",
+        "bin/node",
         GateDownloads(
             Download(
                 f"{UV}/uv-x86_64-unknown-linux-gnu.tar.gz",
@@ -65,7 +71,9 @@ MACHINES: tuple[Machine, ...] = (
         "linux-arm64",
         "Linux",
         "aarch64",
+        "",
         "node-v{version}-linux-arm64.tar.gz",
+        "bin/node",
         GateDownloads(
             Download(
                 f"{UV}/uv-aarch64-unknown-linux-gnu.tar.gz",
@@ -81,7 +89,18 @@ MACHINES: tuple[Machine, ...] = (
         "macos-arm64",
         "Darwin",
         "arm64",
+        "",
         "node-v{version}-darwin-arm64.tar.gz",
+        "bin/node",
+        None,
+    ),
+    Machine(
+        "windows-x64",
+        "Windows",
+        "AMD64",
+        ".exe",
+        "node-v{version}-win-x64.zip",
+        "node.exe",
         None,
     ),
 )

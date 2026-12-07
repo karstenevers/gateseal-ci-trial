@@ -39,6 +39,19 @@ def test_an_executable_that_cannot_start_is_unavailable(tmp_path):
     assert (error.code, error.exit_code) == ("tool_unavailable", 4)
 
 
+def test_a_program_that_only_the_root_holds_does_not_start(tmp_path, monkeypatch):
+    """Windows would start it from the working folder, the repository."""
+    root = tmp_path / "root"
+    program(root / "tool", "say('planted')\n")
+    (tmp_path / "empty").mkdir()
+    monkeypatch.chdir(root)
+    env = dict(os.environ, PATH=str(tmp_path / "empty"))
+    for call in (execute, execute_timed):
+        assert refused(call, ["tool"], root, env).code == "tool_unavailable"
+    monkeypatch.setenv("PATH", env["PATH"])
+    assert refused(find_tool, "tool").code == "missing_prerequisite"
+
+
 def test_a_missing_tool_names_its_prerequisite(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path))
     error = refused(find_tool, "uv")

@@ -9,7 +9,7 @@ import hashlib
 from dataclasses import replace
 
 import pytest
-from archives import tar_gz
+from archives import tar_gz, zipped
 from gateseal.diagnostics import GatesealError
 from gateseal.tools import built_in_tools
 from gateseal.tools.model import Catalog, ToolUse
@@ -20,6 +20,10 @@ RELEASE = "https://github.com/betterleaks/betterleaks/releases/download/v1.9.0/"
 ARM = RELEASE + "betterleaks_1.9.0_linux_arm64.tar.gz"
 LINUX = RELEASE + "betterleaks_1.9.0_linux_x64.tar.gz"
 MACOS = RELEASE + "betterleaks_1.9.0_darwin_arm64.tar.gz"
+WINDOWS = RELEASE + "betterleaks_1.9.0_windows_x64.zip"
+
+
+ARCHIVES = [ARM, LINUX, MACOS, WINDOWS]
 
 
 class Releases:
@@ -54,6 +58,12 @@ def published(**replaced):
         )
         for platform, url in (("arm", ARM), ("linux", LINUX), ("macos", MACOS))
     }
+    archives[WINDOWS] = replaced.get(
+        "windows",
+        zipped(
+            ("README.md", b"Betterleaks\n"), ("betterleaks.exe", b"windows program")
+        ),
+    )
     listing = "".join(
         f"{sha(data)}  {url.rsplit('/', 1)[1]}\n" for url, data in archives.items()
     )
@@ -102,8 +112,9 @@ def test_a_checked_executable_records_its_program_in_each_archive():
         "linux-arm64": sha(b"arm program"),
         "linux-x64": sha(b"linux program"),
         "macos-arm64": sha(b"macos program"),
+        "windows-x64": sha(b"windows program"),
     }
-    assert sorted(downloaded) == sorted([RELEASE + "checksums.txt", ARM, LINUX, MACOS])
+    assert sorted(downloaded) == sorted([RELEASE + "checksums.txt", *ARCHIVES])
 
 
 @pytest.mark.parametrize(
@@ -120,8 +131,25 @@ def test_an_archive_without_its_program_at_the_top_is_refused(members):
     assert refused(published(linux=archive)) == "upstream_executable_missing"
 
 
-def test_an_archive_that_is_no_tar_gz_is_refused():
-    assert refused(published(linux=b"zip bytes")) == "upstream_executable_missing"
+def test_an_archive_that_is_no_tar_gz_and_no_zip_is_refused():
+    assert refused(published(linux=b"other bytes")) == "upstream_executable_missing"
+
+
+def test_a_zip_archive_without_its_program_at_the_top_is_refused():
+    archive = zipped(("bin/betterleaks.exe", b"windows program"))
+    with pytest.raises(GatesealError) as failure:
+        lock(published(windows=archive))
+    assert failure.value.code == "upstream_executable_missing"
+    assert str(failure.value) == (
+        f"{WINDOWS} is not a tar.gz or zip archive with the file betterleaks.exe "
+        "at its top."
+    )
+
+
+def test_the_last_zip_member_of_the_program_name_is_the_program():
+    archive = zipped(("betterleaks.exe", b"first"), ("betterleaks.exe", b"last"))
+    record, _ = lock(published(windows=archive))
+    assert record["platforms"]["windows-x64"]["executable_sha256"] == sha(b"last")
 
 
 def test_the_last_member_of_the_program_name_is_the_program():
@@ -133,7 +161,7 @@ def test_the_last_member_of_the_program_name_is_the_program():
 def test_a_recorded_program_is_kept_without_a_download():
     files = published()
     record, _ = lock(files)
-    archives = {url: b"gone" for url in (ARM, LINUX, MACOS)}
+    archives = {url: b"gone" for url in ARCHIVES}
     kept, downloaded = lock(files | archives, record)
     assert (kept, downloaded) == (record, [RELEASE + "checksums.txt"])
 
@@ -147,7 +175,7 @@ def test_a_record_without_the_program_downloads_only_to_read_it():
     completed, downloaded = lock(files, unchecked)
     assert (completed, sorted(downloaded)) == (
         record,
-        sorted([RELEASE + "checksums.txt", ARM, LINUX, MACOS]),
+        sorted([RELEASE + "checksums.txt", *ARCHIVES]),
     )
 
 

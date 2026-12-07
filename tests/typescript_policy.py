@@ -12,6 +12,7 @@ import re
 from gateseal.policy import bundled_root
 from gateseal.validation import canonical
 from node_policy import lockfile_path
+from stand_ins import program
 
 NODE = "24.22.3"
 """The Node that the bundled policy pins."""
@@ -38,7 +39,7 @@ DEFECT = "var count: any = 1;\nexport { count };\n"
 
 CLEAN = "export const answer = 42;\n"
 
-WRONG_NODE = "#!/bin/sh\necho 'the PATH Node ran' >&2\nexit 97\n"
+WRONG_NODE = "warn('the PATH Node ran')\nsys.exit(97)\n"
 """A node and npm that a hook must never start."""
 
 PRETTIER_WIDE = (
@@ -51,10 +52,8 @@ PRETTIER_WIDE = (
 
 def wrong_path(directory):
     """Return a PATH whose first folder holds a node and an npm that fail."""
-    directory.mkdir(parents=True, exist_ok=True)
     for name in ("node", "npm"):
-        (directory / name).write_text(WRONG_NODE)
-        (directory / name).chmod(0o755)
+        program(directory / name, WRONG_NODE)
     return f"{directory}{os.pathsep}{os.environ['PATH']}"
 
 

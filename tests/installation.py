@@ -65,6 +65,22 @@ def environment(directory):
     return result
 
 
+def home_environment(home):
+    """Return the variables that make home the home, on each system.
+
+    Python reads USERPROFILE for the home on Windows, and Git reads HOME. uv
+    and mise keep their folders in APPDATA and LOCALAPPDATA there.
+    """
+    return dict(
+        HOME=str(home),
+        USERPROFILE=str(home),
+        APPDATA=str(home / "AppData" / "Roaming"),
+        LOCALAPPDATA=str(home / "AppData" / "Local"),
+        GIT_CONFIG_GLOBAL=str(home / ".gitconfig"),
+        PRE_COMMIT_HOME=str(home / "pre-commit home"),
+    )
+
+
 def share_uv_pythons(home):
     """Let uv in home use the Pythons in UV_PYTHON_INSTALL_DIR.
 
@@ -79,7 +95,7 @@ def share_uv_pythons(home):
         home,
         dict(os.environ, UV_PYTHON_INSTALL_DIR=str(shared)),
     )
-    env = dict(os.environ, HOME=str(home))
+    env = dict(os.environ, **home_environment(home))
     del env["UV_PYTHON_INSTALL_DIR"]
     folder = Path(success(["uv", "python", "dir"], home, env).stdout.strip())
     folder.parent.mkdir(parents=True, exist_ok=True)
@@ -157,6 +173,7 @@ def install(directory, package=PACKAGE):
         [
             python,
             "-I",
+            *("-X", "utf8"),
             "-B",
             "-c",
             "import sysconfig; print(sysconfig.get_path('scripts'))",
@@ -244,8 +261,10 @@ BUILD_INPUTS = (
     "pyproject.toml",
     "LICENSE",
     ".pre-commit-hooks.yaml",
+    ".gitattributes",
 )
-"""The files of a package that its wheel is built from, and its hook definition."""
+"""The files of a package that its wheel is built from, its hook definition, and
+the line endings Git checks them out with."""
 
 
 def tag_release(origin, version, package=PACKAGE):

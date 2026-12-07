@@ -8,12 +8,9 @@ capability, whose ESLint and Prettier come from npm, and commits no lockfile.
 
 import hashlib
 import json
-import os
-import shutil
-from pathlib import Path
 
 import pytest
-from conftest import with_git_config
+from conftest import remove_tree, with_git_config, without_gateseal
 from installation import clone, process, success
 from test_policy_authoring import TEAM, git, publish, started  # noqa: F401
 from typescript_policy import BAD, FORMATTED
@@ -92,7 +89,7 @@ def test_a_policy_from_git_with_tools_from_npm_configures_and_checks_offline(
     tool = lock["components"]["prettier"]
     assert tool["lockfile_sha256"] == recorded["lockfile_sha256"]
     assert recorded["lockfile_sha256"] == hashlib.sha256(lockfile).hexdigest()
-    shutil.rmtree(team)
+    remove_tree(team)
     offline = reaching(installed, team) | {
         name: CLOSED for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY")
     }
@@ -156,12 +153,7 @@ def test_a_new_clone_commits_with_a_tool_from_npm_of_a_policy_from_git(
     success(["git", "clone", "-q", consumer, teammate], tmp_path)
     for key, value in (("user.name", "Teammate"), ("user.email", "t@x.invalid")):
         success(["git", "config", key, value], teammate)
-    path = os.pathsep.join(
-        entry
-        for entry in installed.environment["PATH"].split(os.pathsep)
-        if not (Path(entry) / "gateseal").exists()
-    )
-    assert shutil.which("gateseal", path=path) is None
+    path = without_gateseal(installed.environment["PATH"])
     env = reaching(installed, team) | {
         "PATH": path,
         "XDG_CACHE_HOME": str(tmp_path / "cache"),

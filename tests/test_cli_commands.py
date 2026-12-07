@@ -8,6 +8,8 @@ import contextlib
 import io
 import json
 import os
+import subprocess
+import sys
 
 import pytest
 from conftest import PIN, TRACKED, git_path, named_flags, with_git_config
@@ -290,3 +292,12 @@ def test_check_fetches_the_locked_policy(unfetched):
     code, result = gateseal(unfetched, "check")
     assert (code, result["command"], result["code"]) == (0, "check", "consistent")
     assert len(stored(unfetched)) == 1
+
+
+def test_a_result_prints_as_utf_8_whatever_encoding_the_system_gives_stdout():
+    """Windows gives a pipe the system code page, as PYTHONIOENCODING does here."""
+    env = dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="ascii")
+    command = [sys.executable, "-m", "gateseal", "--json", "check", "--\u00fc"]
+    ran = subprocess.run(command, env=env, capture_output=True, check=False)
+    result = json.loads(ran.stdout.decode("utf-8"))
+    assert "--\u00fc" in result["diagnostics"][0]["message"], ran.stderr

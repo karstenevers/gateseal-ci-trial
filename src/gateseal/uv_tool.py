@@ -13,9 +13,10 @@ library.
 """
 
 import os
-import shutil
 import subprocess
 import sys
+
+from gateseal.programs import find_program
 
 ENVIRONMENTS = ".gateseal/environments"
 """The folder of each tool's environment, relative to the project root."""
@@ -45,17 +46,18 @@ def run(arguments: list[str]) -> int:
         return STOPPED
     name, *args = arguments
     env = os.environ | {"UV_PROJECT_ENVIRONMENT": f"{ENVIRONMENTS}/{name}"}
-    # Windows starts a bare name only if it ends in .exe; which finds any.
-    uv = shutil.which("uv") or "uv"  # pytestmut: skip -- only Windows tells
-    try:
-        return subprocess.run([uv, *UV_RUN, *args], env=env).returncode
-    except OSError as error:
-        print(
-            f"The tool {name} runs with uv, and uv cannot start: {error.strerror}. "
-            "Install uv, or put it on PATH.",
-            file=sys.stderr,
-        )
-        return STOPPED
+    uv = find_program("uv")
+    problem = "no uv is on PATH"
+    if uv is not None:
+        try:
+            return subprocess.run([uv, *UV_RUN, *args], env=env).returncode
+        except OSError as error:
+            problem = f"uv cannot start: {error.strerror}"
+    print(
+        f"The tool {name} runs with uv, and {problem}. Install uv, or put it on PATH.",
+        file=sys.stderr,
+    )
+    return STOPPED
 
 
 if __name__ == "__main__":

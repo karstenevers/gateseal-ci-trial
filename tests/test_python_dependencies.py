@@ -13,7 +13,7 @@ import socket
 from importlib.resources import files
 
 import pytest
-from conftest import on_machine
+from conftest import native, on_machine
 from gateseal.validation import canonical
 from gateseal.worktree import locate_worktree
 from installation import clone, process, success
@@ -183,8 +183,8 @@ def test_an_undeclared_import_stops_the_commit(checked):
     result, output = commit(checked)
     assert result.returncode == 1, output
     assert (
-        "src/labels/settings.py:1:8: DEP001 'yaml' imported but missing from the "
-        "dependency definitions"
+        f"{native('src/labels/settings.py')}:1:8: DEP001 'yaml' imported but missing "
+        "from the dependency definitions"
     ) in hook_output(output, "deptry")
 
 
@@ -331,7 +331,7 @@ def test_the_audit_runs_only_in_the_gate(installed, origin, service, tmp_path):
     consumer, env = audited(installed, origin, tmp_path, "v1", project("3.6"))
     script = consumer / "scripts/ready.sh"
     script.parent.mkdir()
-    script.write_text("#!/bin/sh\necho ready\n")
+    script.write_text("#!/usr/bin/env sh\necho ready\n")
     script.chmod(0o755)
     manifest = consumer / "gateseal.toml"
     manifest.write_text(

@@ -6,7 +6,7 @@ every other.
 """
 
 import pytest
-from conftest import on_machine
+from conftest import native, on_machine
 from installation import clone, process, success
 from team_policy import URL, environment, git, publish
 
@@ -71,4 +71,4 @@ def test_commit_run_and_gate_skip_only_the_excluded_path(
     committed = process(["git", "commit", "-m", "Add a module"], consumer, env)
     shown = committed.stdout + committed.stderr
     assert committed.returncode == code, shown
-    assert (f"{name}:1:9: F821" in shown) == bool(code), shown
+    assert (f"{native(name)}:1:9: F821" in shown) == bool(code), shown

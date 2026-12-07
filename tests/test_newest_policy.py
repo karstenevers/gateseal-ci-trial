@@ -67,7 +67,7 @@ def policy_target(result):
         ),
         ("team-2026.12", ["team-2026.2", "2027.01", "team-"], "team-2026.12"),
         ("2026.12", ["2026.12.1", "v2027.1"], "2026.12.1"),
-        ("stable", ["v1", "stable2"], "stable"),
+        ("stable", ["v1", "stable2"], None),
         ("v3", [], "v3"),
     ],
 )
@@ -149,6 +149,19 @@ def test_a_bundled_policy_has_no_release_to_follow(gateseal, consumer):
     notes = [d for d in result["diagnostics"] if d["category"] == "policy_release"]
     assert [note["message"] for note in notes] == [
         "The bundled policy moves with gateseal, so it has no newer release."
+    ]
+    assert tracked(consumer) == before
+
+
+def test_a_tag_without_a_version_stays_and_says_why(gateseal, tmp_path):
+    consumer = consumer_at(gateseal, tmp_path, "latest")
+    before = tracked(consumer)
+    result = gateseal(consumer, "upgrade", "--newest-policy")
+    assert (result["code"], result["changed"]) == ("unchanged", [])
+    notes = [d for d in result["diagnostics"] if d["category"] == "policy_release"]
+    assert [note["message"] for note in notes] == [
+        "The policy tag latest has no version number, so no tag is its newer "
+        "release. Select a numbered release with --policy-tag."
     ]
     assert tracked(consumer) == before
 

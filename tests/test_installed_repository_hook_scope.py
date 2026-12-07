@@ -12,11 +12,11 @@ from installation import clone, process, success
 
 pytestmark = pytest.mark.integration
 
-GENERATOR = """#!/bin/sh
+GENERATOR = """#!/usr/bin/env sh
 echo "api-types $#" >> "$(git rev-parse --git-dir)/starts.log"
 cat schema/*.txt > generated.txt
 """
-COUNTER = """#!/bin/sh
+COUNTER = """#!/usr/bin/env sh
 echo "count $#" >> "$(git rev-parse --git-dir)/starts.log"
 """
 TABLES = """

@@ -9,7 +9,7 @@ GitHub Actions or Azure Pipelines sets, on real pre-commit and hooks.
 from pathlib import Path
 
 import pytest
-from conftest import on_machine
+from conftest import LINUX_CI, on_machine
 from gate_runs import AZURE, GITHUB
 from gateseal.diagnostics import COLOR
 from installation import clone, process, success
@@ -17,7 +17,7 @@ from installation import clone, process, success
 pytestmark = pytest.mark.integration
 
 HALF = "A1b2C3d4E5f6G7h8I9j0"
-SCRIPT = f"""#!/bin/sh
+SCRIPT = f"""#!/usr/bin/env sh
 for file in "$@"; do
   if grep -q LEAK "$file"; then
     printf '\\033[31mtoken ghp_{HALF}\\033[1m{HALF}\\033[0m in %s\\n' "$file"
@@ -66,8 +66,9 @@ def hooked(module_hooked):
     success(["git", "clean", "-fdq"], module_hooked)
 
 
-@pytest.fixture(params=sorted(PROVIDERS))
+@pytest.fixture(params=["github", pytest.param("azure", marks=LINUX_CI)])
 def provider(request):
+    """A CI provider. The job of Azure Pipelines gets a home of its own."""
     return request.param
 
 

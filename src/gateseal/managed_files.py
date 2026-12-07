@@ -11,10 +11,11 @@ still move it.
 
 import contextlib
 import os
+import shutil
 import stat
 import sys
 import uuid
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -225,6 +226,27 @@ def remove(root: Path, name: str) -> None:
         contextlib.suppress(FileNotFoundError),
     ):
         os.unlink(parent.name(Path(name).name), dir_fd=parent.fd)
+
+
+def remove_tree(path: str | Path, dir_fd: int | None = None) -> None:
+    """Delete the tree at path, as far as the system allows, following no link.
+
+    Windows deletes no read-only file, and each pack that Git writes is one,
+    so there a file that stays is deleted as a writable one.
+    """
+
+    # pytestmut: off -- only Windows refuses to delete a read-only file
+    def delete_as_writable(
+        function: Callable[[str], object], name: str, _: object
+    ) -> None:
+        with contextlib.suppress(OSError):
+            deletes = function in (os.unlink, os.rmdir)
+            if deletes and dir_fd is None and not os.path.islink(name):
+                os.chmod(name, stat.S_IWRITE)
+                function(name)
+
+    # pytestmut: on
+    shutil.rmtree(path, onerror=delete_as_writable, dir_fd=dir_fd)
 
 
 def write_atomic(path: Path, content: bytes, mode: int) -> None:

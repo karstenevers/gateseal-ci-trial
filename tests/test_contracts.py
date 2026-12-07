@@ -227,7 +227,7 @@ def test_betterleaks_archive_must_be_the_pinned_release(tmp_path, url):
 @pytest.mark.parametrize(
     "change,category",
     [
-        (("platform", "windows-x64"), "policy_lock_stale"),
+        (("platform", "plan9-mips"), "policy_lock_stale"),
         (("sha256", "F" * 64), "policy_lock_edited"),
         (("executable", "bin/betterleaks"), "policy_lock_edited"),
         (("executable", ".."), "policy_lock_edited"),
