@@ -12,8 +12,8 @@
         "check-yaml"
       ],
       "repository": "https://github.com/pre-commit/pre-commit-hooks",
-      "revision": "cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b",
-      "version": "5.0.0"
+      "revision": "3e8a8703264a2f4a69428a0aa4dcb512790b2c8c",
+      "version": "6.0.0"
     }
   },
   "exceptions": {},
@@ -22,8 +22,8 @@
     "repository": "https://github.com/karstenevers/gateseal-ci-trial",
     "version": "0.3.0"
   },
-  "inputs_fingerprint": "dda703e5f59754ed2dc23ea0a9b1f96020c32aa3f5ec0878f761103b49c36eef",
-  "manifest_sha256": "598fbde81b6a4bc0e3dc6d86727ffda10a9c8ca30cbf5bcf3a79708b2df00a3f",
+  "inputs_fingerprint": "9c24114db43819626233d51c63bb4b023d17c9b77ebeac9ea54de99177f70621",
+  "manifest_sha256": "a78697a7f267988f653f0cac1f3e0586a2311a5464de3619f3e45b8f713d7b2c",
   "native_artifacts": {},
   "outputs": {
     ".github/workflows/gateseal-upgrade.yml": {
@@ -39,17 +39,17 @@
     ".pre-commit-config.yaml": {
       "encoding": "utf-8",
       "executable": false,
-      "sha256": "d9d72468f875dea0da1239d28935ee6d50bfcff57a49918c2801c28a977bf51d"
+      "sha256": "537ffbb2aa694c10d62326d739e09793c119d2d5a13784662492004d3d02c3bb"
     }
   },
   "policy": {
-    "commit": "37fcf9169105cdb2db44228941323d3d743507c8",
-    "digest": "sha256:a0bab3581fef5990e702424bf79b5d106eb5df95f871d807d4acdf9df83a9d6b",
+    "commit": "75c9a44427f3f0d82fee7aa9b3312ab30420bf45",
+    "digest": "sha256:6c519b01b77ad1bef7ddf4bb74fecc0e90a4ea4ad564f7f2daefc77b4792a577",
     "kind": "git",
     "path": "policy",
     "release": "2026.11-team-tools",
     "repository": "https://github.com/karstenevers/gateseal-ci-trial.git",
-    "tag": "follow87-1"
+    "tag": "follow87-2"
   },
   "schema": 2
 }

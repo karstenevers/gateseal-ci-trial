@@ -5,8 +5,8 @@ capabilities = ["hygiene"]
 source = "git"
 repository = "https://github.com/karstenevers/gateseal-ci-trial.git"
 path = "policy"
-commit = "37fcf9169105cdb2db44228941323d3d743507c8"
-tag = "follow87-1"
+commit = "75c9a44427f3f0d82fee7aa9b3312ab30420bf45"
+tag = "follow87-2"
 
 [ci]
 provider = "github"
