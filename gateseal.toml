@@ -1,0 +1,14 @@
+schema = 1
+capabilities = ["hygiene"]
+
+[policy]
+source = "git"
+repository = "https://github.com/karstenevers/gateseal-ci-trial.git"
+path = "policy"
+commit = "37fcf9169105cdb2db44228941323d3d743507c8"
+tag = "follow87-1"
+
+[ci]
+provider = "github"
+default_branch = "trial/87-consumer"
+follow_policy = true

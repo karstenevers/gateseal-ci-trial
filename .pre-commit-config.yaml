@@ -1,0 +1,44 @@
+{
+  "minimum_pre_commit_version": "4.7.0",
+  "repos": [
+    {
+      "hooks": [
+        {
+          "id": "gateseal-check"
+        }
+      ],
+      "repo": "https://github.com/karstenevers/gateseal-ci-trial",
+      "rev": "6fe7871e3c35d682c9e98dc350277d27b4bf4822"
+    },
+    {
+      "hooks": [
+        {
+          "id": "trailing-whitespace",
+          "name": "trim trailing whitespace",
+          "stages": [
+            "pre-commit",
+            "manual"
+          ]
+        },
+        {
+          "id": "end-of-file-fixer",
+          "name": "fix end of files",
+          "stages": [
+            "pre-commit",
+            "manual"
+          ]
+        },
+        {
+          "id": "check-yaml",
+          "name": "check yaml",
+          "stages": [
+            "pre-commit",
+            "manual"
+          ]
+        }
+      ],
+      "repo": "https://github.com/pre-commit/pre-commit-hooks",
+      "rev": "cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b"
+    }
+  ]
+}
