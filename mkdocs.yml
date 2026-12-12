@@ -1,0 +1,88 @@
+site_name: gateseal
+site_description: One reviewed policy for repository checks, compiled into every repository.
+site_url: https://gateseal.readthedocs.io/
+repo_url: https://github.com/karstenevers/gateseal
+repo_name: karstenevers/gateseal
+edit_uri: edit/main/docs/
+strict: true
+
+theme:
+  name: material
+  custom_dir: overrides
+  logo: assets/mark.svg
+  favicon: assets/mark.svg
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - content.action.edit
+    - content.code.copy
+    - navigation.footer
+    - navigation.indexes
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+extra_css:
+  - assets/extra.css
+
+hooks:
+  - scripts/mkdocs_hooks.py
+
+nav:
+  - Home: index.md
+  - Why gateseal: why-gateseal.md
+  - How gateseal works: architecture.md
+  - Get started:
+      - Install gateseal: install.md
+      - Try gateseal: demo.md
+      - Configure a repository: configure-a-repository.md
+      - Work in a configured repository: work-in-a-configured-repository.md
+      - Troubleshoot: troubleshooting.md
+  - Checks:
+      - Adjust a setup: adjust-a-setup.md
+      - Built-in tools: built-in-tools.md
+      - Upgrade and roll back: upgrade.md
+  - CI:
+      - The CI gate: ci-gate.md
+      - GitHub Actions: github-ci.md
+      - Azure Pipelines: azure-pipelines.md
+  - Team policies:
+      - Adopt a team policy: adopt-a-team-policy.md
+      - Author a team policy: author-a-policy.md
+      - Add a tool: add-a-tool.md
+  - Reference:
+      - Commands and results: commands-and-results.md
+      - Manifest and Lock: policy-contract.md
+      - Policy format: policy-format.md
+      - Tool definitions: tool-definitions.md
+      - Glossary: glossary.md
+
+markdown_extensions:
+  - github-callouts
+  - md_in_html
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
