@@ -30,17 +30,21 @@ jobs:
           read -r system architecture < <(uname -s -m); echo "$system|$architecture"
           echo "HOME=$HOME"; echo "PATH=$PATH" | tr ':' '\n' | head -20
           type -a bash curl tar unzip sha256sum git getconf umask chmod mkdir || true
-          getconf GNU_LIBC_VERSION; echo "getconf=$?"
+          getconf GNU_LIBC_VERSION >/dev/null 2>&1 || echo "getconf fails"
+          echo "SYSTEMROOT=$SYSTEMROOT WINDIR=$WINDIR MSYSTEM=$MSYSTEM TMP=$TMP TEMP=$TEMP TMPDIR=${TMPDIR:-}"
+          wtar="$SYSTEMROOT/System32/tar.exe"; "$wtar" --version
+          "/c/Program Files/Git/usr/bin/bash.exe" -c "uname -s -m; type git curl" || true
           tools="$RUNNER_TEMP/probe tools"
           mkdir -p "$tools"; echo "tools=$tools"
           (cd "$tools" && pwd)
           curl --fail --location --silent --show-error https://github.com/astral-sh/uv/releases/download/0.13.6/uv-x86_64-pc-windows-msvc.zip --output "$tools/uv.zip"
           curl --fail --location --silent --show-error https://github.com/jdx/mise/releases/download/v2026.10.19/mise-v2026.10.19-windows-x64.zip --output "$tools/mise.zip"
           sha256sum "$tools/uv.zip" "$tools/mise.zip"
-          echo "0000  $tools/uv.zip" | sha256sum --check - ; echo "check=$?"
-          unzip -l "$tools/uv.zip"; unzip -l "$tools/mise.zip"
-          unzip -q -j "$tools/uv.zip" -d "$tools"
-          unzip -q -j "$tools/mise.zip" '*/mise.exe' -d "$tools"
+          echo "0000  $tools/uv.zip" | sha256sum --check - || echo "check=$?"
+          echo "0000  uv.zip" | (cd "$tools" && sha256sum --check -) || echo "check2=$?"
+          "$wtar" -tf "$tools/uv.zip"; "$wtar" -tf "$tools/mise.zip"
+          "$wtar" -xf "$tools/uv.zip" -C "$tools" --strip-components=0
+          "$wtar" -xf "$tools/mise.zip" -C "$tools" --strip-components=2
           ls -la "$tools"
           chmod 0755 "$tools/uv" "$tools/mise"; echo "chmod=$?"
           export HOME="$RUNNER_TEMP/gateseal-home"; mkdir -p "$HOME"
@@ -53,8 +57,6 @@ jobs:
           mise doctor 2>&1 | head -40 || true
           UV_TOOL_DIR="$RUNNER_TEMP/gateseal-command" UV_TOOL_BIN_DIR="$tools" uv tool install --no-config --managed-python --python 3.14 pre-commit
           ls "$tools"; pre-commit --version
-          python - <<'PY' || true
-          PY
           find /c/Users/runneradmin -newer "$tools/uv.zip" -type f 2>/dev/null | head -30
           echo "$tools" >> "$GITHUB_PATH"
       - name: Next step, default shell
