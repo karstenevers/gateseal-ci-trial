@@ -9,58 +9,25 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - name: Windows view
-        shell: cmd
-        run: |
-          where bash
-          where git
-          where tar
-          where unzip
-          where curl
-          git --version
-          echo TEMP=%TEMP% TMP=%TMP%
-          echo USERPROFILE=%USERPROFILE% APPDATA=%APPDATA% LOCALAPPDATA=%LOCALAPPDATA%
-          echo HOME=%HOME% RUNNER_TEMP=%RUNNER_TEMP%
-          exit /b 0
-      - name: Bash view
+      - name: Where pip and virtualenv keep their caches when the job moves the profile
         shell: bash
         run: |
-          set -x
-          uname -s -m
-          read -r system architecture < <(uname -s -m); echo "$system|$architecture"
-          echo "HOME=$HOME"; echo "PATH=$PATH" | tr ':' '\n' | head -20
-          type -a bash curl tar unzip sha256sum git getconf umask chmod mkdir || true
-          getconf GNU_LIBC_VERSION >/dev/null 2>&1 || echo "getconf fails"
-          echo "SYSTEMROOT=$SYSTEMROOT WINDIR=$WINDIR MSYSTEM=$MSYSTEM TMP=$TMP TEMP=$TEMP TMPDIR=${TMPDIR:-}"
-          wtar="$SYSTEMROOT/System32/tar.exe"; "$wtar" --version
-          "/c/Program Files/Git/usr/bin/bash.exe" -c "uname -s -m; type git curl" || true
-          tools="$RUNNER_TEMP/probe tools"
-          mkdir -p "$tools"; echo "tools=$tools"
-          (cd "$tools" && pwd)
-          curl --fail --location --silent --show-error https://github.com/astral-sh/uv/releases/download/0.13.6/uv-x86_64-pc-windows-msvc.zip --output "$tools/uv.zip"
-          curl --fail --location --silent --show-error https://github.com/jdx/mise/releases/download/v2026.10.19/mise-v2026.10.19-windows-x64.zip --output "$tools/mise.zip"
-          sha256sum "$tools/uv.zip" "$tools/mise.zip"
-          echo "0000  $tools/uv.zip" | sha256sum --check - || echo "check=$?"
-          echo "0000  uv.zip" | (cd "$tools" && sha256sum --check -) || echo "check2=$?"
-          "$wtar" -tf "$tools/uv.zip"; "$wtar" -tf "$tools/mise.zip"
-          "$wtar" -xf "$tools/uv.zip" -C "$tools" --strip-components=0
-          "$wtar" -xf "$tools/mise.zip" -C "$tools" --strip-components=2
-          ls -la "$tools"
-          chmod 0755 "$tools/uv" "$tools/mise"; echo "chmod=$?"
-          export HOME="$RUNNER_TEMP/gateseal-home"; mkdir -p "$HOME"
-          export USERPROFILE="$HOME" APPDATA="$HOME/AppData/Roaming" LOCALAPPDATA="$HOME/AppData/Local"
-          git config --file "$HOME/.gitconfig" --add include.path "/c/Users/runneradmin/.gitconfig"
-          cat "$HOME/.gitconfig"; git config --global --list --show-origin | head
-          export PATH="$(cd "$tools" && pwd):$PATH"
-          uv --version; mise --version
-          uv cache dir; uv python dir; uv tool dir
-          mise doctor 2>&1 | head -40 || true
-          UV_TOOL_DIR="$RUNNER_TEMP/gateseal-command" UV_TOOL_BIN_DIR="$tools" uv tool install --no-config --managed-python --python 3.14 pre-commit
-          ls "$tools"; pre-commit --version
-          find /c/Users/runneradmin -newer "$tools/uv.zip" -type f 2>/dev/null | head -30
-          echo "$tools" >> "$GITHUB_PATH"
-      - name: Next step, default shell
-        run: |
-          pre-commit --version
-          uv --version
-          python -c "import os,pathlib; print(pathlib.Path.home(), os.path.expanduser('~/.cache'))"
+          set -eu
+          show() {
+            python -c "import pip._internal.locations, pip._vendor.platformdirs as p; print('pip cache      ', p.user_cache_dir('pip', appauthor=False))"
+            python -m pip cache dir
+            python -c "import platformdirs as p; print('virtualenv data', p.user_data_dir(appname='virtualenv', appauthor='pypa'))"
+          }
+          python -m pip install --quiet platformdirs virtualenv
+          python -c "import platformdirs, virtualenv, pip; print(platformdirs.__version__, virtualenv.__version__, pip.__version__)"
+          echo "== the runner's own profile"
+          show
+          echo "== USERPROFILE, APPDATA and LOCALAPPDATA in the job's home"
+          export USERPROFILE="$RUNNER_TEMP/gateseal-home"
+          export APPDATA="$USERPROFILE/AppData/Roaming" LOCALAPPDATA="$USERPROFILE/AppData/Local"
+          mkdir -p "$USERPROFILE"
+          show
+          python -m virtualenv --quiet "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/Scripts/python" -m pip install --quiet six
+          echo "== files in the job's home"
+          find "$USERPROFILE" -maxdepth 4 | head -20
