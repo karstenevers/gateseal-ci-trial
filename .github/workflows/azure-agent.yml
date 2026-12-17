@@ -1,0 +1,70 @@
+name: azure-agent-200
+on:
+  push:
+    branches: ["trial/200-azure-agent"]
+permissions:
+  contents: read
+jobs:
+  agent:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      AZP_TOKEN: ${{ secrets.AZP_AGENT_TOKEN }}
+      AZP_URL: https://dev.azure.com/yaev
+      AZP_POOL: gateseal-windows-trial
+    steps:
+      - name: Install the agent
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:AZP_TOKEN) { throw 'The secret AZP_AGENT_TOKEN is empty.' }
+          $release = Invoke-RestMethod https://api.github.com/repos/microsoft/azure-pipelines-agent/releases/latest
+          $version = $release.tag_name.TrimStart('v')
+          Invoke-WebRequest "https://download.agent.dev.azure.com/agent/$version/vsts-agent-win-x64-$version.zip" -OutFile "$env:RUNNER_TEMP\agent.zip"
+          Expand-Archive "$env:RUNNER_TEMP\agent.zip" D:\azp
+          Set-Location D:\azp
+          .\config.cmd --unattended --url $env:AZP_URL --auth pat --token $env:AZP_TOKEN --pool $env:AZP_POOL --agent "gh-$env:GITHUB_RUN_ID" --replace --work _work
+          if ($LASTEXITCODE) { throw "config.cmd ended with $LASTEXITCODE" }
+          "Agent $version as gh-$env:GITHUB_RUN_ID, user $env:USERNAME, home $env:USERPROFILE"
+          git --version
+      - name: Run the jobs
+        shell: pwsh
+        run: |
+          Set-Location D:\azp
+          function Snapshot($file) {
+            Get-ChildItem -LiteralPath $env:USERPROFILE -Recurse -Force -File -ErrorAction SilentlyContinue |
+              ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" } | Set-Content $file
+            "GLOBAL GIT: $((git config --global --list --show-origin) -join ' ;; ')" | Add-Content $file
+          }
+          function Job($name, $minutes) {
+            "===== $name: bash on PATH ====="
+            where.exe bash
+            $run = Start-Process -FilePath "$PWD\run.cmd" -ArgumentList '--once' -NoNewWindow -PassThru
+            if (-not $run.WaitForExit($minutes * 60000)) { "No job came within $minutes minutes."; taskkill /T /F /PID $run.Id }
+            "===== $name: agent ended with $($run.ExitCode) ====="
+          }
+          $full = $env:PATH
+          Snapshot "$env:RUNNER_TEMP\before.txt"
+          Job 'job 1' 40
+          Job 'job 2' 30
+          Job 'job 3' 30
+          Job 'job 4' 30
+          Job 'job 5' 30
+          Snapshot "$env:RUNNER_TEMP\after.txt"
+          "===== Changes in $env:USERPROFILE and the global Git configuration ====="
+          Compare-Object (Get-Content "$env:RUNNER_TEMP\before.txt") (Get-Content "$env:RUNNER_TEMP\after.txt") |
+            ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
+          "===== End of changes ====="
+          $withBash = $full -split ';' | Where-Object { $_ -and (Test-Path "$_\bash.exe") -and ($_ -notlike '*System32*') }
+          "Folders with bash, taken from PATH: $($withBash -join ';')"
+          $env:PATH = ($full -split ';' | Where-Object { $_ -notin $withBash }) -join ';'
+          Job 'only the bash of WSL on PATH' 30
+          $env:PATH = 'C:\Program Files\Git\cmd;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
+          Job 'no bash on PATH' 30
+          $env:PATH = $full
+      - name: Remove the agent
+        if: always()
+        shell: pwsh
+        run: |
+          Set-Location D:\azp
+          .\config.cmd remove --unattended --auth pat --token $env:AZP_TOKEN
