@@ -37,11 +37,11 @@ jobs:
             "GLOBAL GIT: $((git config --global --list --show-origin) -join ' ;; ')" | Add-Content $file
           }
           function Job($name, $minutes) {
-            "===== $name: bash on PATH ====="
+            "===== ${name}: bash on PATH ====="
             & "$env:SystemRoot\System32\where.exe" bash
             $run = Start-Process -FilePath "$PWD\run.cmd" -ArgumentList '--once' -NoNewWindow -PassThru
             if (-not $run.WaitForExit($minutes * 60000)) { "No job came within $minutes minutes."; & "$env:SystemRoot\System32\taskkill.exe" /T /F /PID $run.Id }
-            "===== $name: agent ended with $($run.ExitCode) ====="
+            "===== ${name}: agent ended with $($run.ExitCode) ====="
           }
           $full = $env:PATH
           Snapshot "$env:RUNNER_TEMP\before.txt"
