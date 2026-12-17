@@ -16,7 +16,7 @@ from gateseal.validation import (
     string,
 )
 
-REPOSITORY = "https://github.com/karstenevers/gateseal"
+REPOSITORY = "https://github.com/karstenevers/gateseal-ci-trial"
 """gateseal's repository, whose release tags a Lock pins by commit."""
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
