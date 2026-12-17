@@ -4,6 +4,9 @@ on:
     branches: ["trial/200-azure-agent"]
 permissions:
   contents: read
+concurrency:
+  group: azure-agent-200
+  cancel-in-progress: true
 jobs:
   agent:
     runs-on: windows-latest
@@ -43,6 +46,8 @@ jobs:
             if (-not $run.WaitForExit($minutes * 60000)) { "No job came within $minutes minutes."; & "$env:SystemRoot\System32\taskkill.exe" /T /F /PID $run.Id }
             "===== ${name}: agent ended with $($run.ExitCode) ====="
           }
+          # Windows PowerShell must not load the modules of the PowerShell that runs this step.
+          $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
           $full = $env:PATH
           Snapshot "$env:RUNNER_TEMP\before.txt"
           Job 'job 1' 40
