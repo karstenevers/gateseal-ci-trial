@@ -27,7 +27,7 @@ jobs:
         env:
           GATESEAL_PYTHON: "~=3.14.10"
           GATESEAL_REPOSITORY: "https://github.com/karstenevers/gateseal-ci-trial"
-          GATESEAL_COMMIT: "afd2a7cfe2686b017b75f638573e4b9ae4091a9b"
+          GATESEAL_COMMIT: "cd661693bdff482e462700e1392f957cf98ea82d"
         run: |
           set -euo pipefail
           unsupported() {
@@ -79,6 +79,7 @@ jobs:
           export LOCALAPPDATA="$HOME/AppData/Local"
           export TEMP="$HOME/tmp"
           export TMP="$HOME/tmp"
+          export TMPDIR="$HOME/tmp"
           export MISE_SYSTEM_DATA_DIR="$HOME/mise-system"
           mkdir -p "$HOME" "$TEMP"
           if [ -n "$agent_global" ]; then
@@ -100,7 +101,7 @@ jobs:
           export PATH="$path:$PATH"
           echo "$tools" >> "$GITHUB_PATH"
           UV_TOOL_DIR="$RUNNER_TEMP/gateseal-command" UV_TOOL_BIN_DIR="$tools" \
-            uv tool install --no-config --managed-python --python "$GATESEAL_PYTHON" \
+            "$tools/uv" tool install --no-config --managed-python --python "$GATESEAL_PYTHON" \
             "gateseal @ git+$GATESEAL_REPOSITORY@$GATESEAL_COMMIT"
           gateseal check
       - name: Download the locked tools and hook environments
