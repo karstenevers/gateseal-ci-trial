@@ -1,0 +1,101 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Runner for the unit tests
+        type: choice
+        # The integration workflow covers macOS, so no one starts it by hand.
+        options: [ubuntu-latest, windows-latest]
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: ${{ matrix.os == 'windows-latest' && 'tests (Windows)' || 'tests' }}
+    # A copy of this repository runs its workflows only when started by hand.
+    if: github.repository == 'karstenevers/gateseal' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        # A run started by hand tests on its one runner.
+        os: ${{ fromJSON(inputs.os && format('["{0}"]', inputs.os) || '["ubuntu-latest", "windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.6"
+          python-version: "3.14.10"
+          enable-cache: false
+      - name: Provision the development environment
+        run: uv sync --locked --python 3.14.10
+      - name: Report prerequisite versions
+        run: |
+          git --version
+          uv --version
+          uv run python --version
+      - name: Check style and strict types
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run pyright
+      - name: Test the unit layer
+        run: uv run pytest tests -m 'not integration and not network' -q
+
+  tests-floor:
+    # gateseal supports every Python that its pre-commit supports, so the unit
+    # layer also runs on the oldest one.
+    name: tests (Python 3.11)
+    if: github.repository == 'karstenevers/gateseal' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ inputs.os || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.6"
+          python-version: "3.11.18"
+          enable-cache: false
+      - name: Provision the development environment
+        run: uv sync --locked --python 3.11.18
+      - name: Test the unit layer
+        run: uv run pytest tests -m 'not integration and not network' -q
+
+  docs:
+    name: docs
+    if: github.repository == 'karstenevers/gateseal' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.6"
+          python-version: "3.14.10"
+          enable-cache: false
+      - name: Build the documentation site strictly
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: uv run --locked --only-group docs mkdocs build --strict
