@@ -1,0 +1,64 @@
+name: probe-200
+on:
+  push:
+    branches: ["trial/200-probe"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Windows view
+        shell: cmd
+        run: |
+          where bash
+          where git
+          where tar
+          where unzip
+          where curl
+          git --version
+          echo TEMP=%TEMP% TMP=%TMP%
+          echo USERPROFILE=%USERPROFILE% APPDATA=%APPDATA% LOCALAPPDATA=%LOCALAPPDATA%
+          echo HOME=%HOME% RUNNER_TEMP=%RUNNER_TEMP%
+          exit /b 0
+      - name: Bash view
+        shell: bash
+        run: |
+          set -x
+          uname -s -m
+          read -r system architecture < <(uname -s -m); echo "$system|$architecture"
+          echo "HOME=$HOME"; echo "PATH=$PATH" | tr ':' '\n' | head -20
+          type -a bash curl tar unzip sha256sum git getconf umask chmod mkdir || true
+          getconf GNU_LIBC_VERSION; echo "getconf=$?"
+          tools="$RUNNER_TEMP/probe tools"
+          mkdir -p "$tools"; echo "tools=$tools"
+          (cd "$tools" && pwd)
+          curl --fail --location --silent --show-error https://github.com/astral-sh/uv/releases/download/0.13.6/uv-x86_64-pc-windows-msvc.zip --output "$tools/uv.zip"
+          curl --fail --location --silent --show-error https://github.com/jdx/mise/releases/download/v2026.10.19/mise-v2026.10.19-windows-x64.zip --output "$tools/mise.zip"
+          sha256sum "$tools/uv.zip" "$tools/mise.zip"
+          echo "0000  $tools/uv.zip" | sha256sum --check - ; echo "check=$?"
+          unzip -l "$tools/uv.zip"; unzip -l "$tools/mise.zip"
+          unzip -q -j "$tools/uv.zip" -d "$tools"
+          unzip -q -j "$tools/mise.zip" '*/mise.exe' -d "$tools"
+          ls -la "$tools"
+          chmod 0755 "$tools/uv" "$tools/mise"; echo "chmod=$?"
+          export HOME="$RUNNER_TEMP/gateseal-home"; mkdir -p "$HOME"
+          export USERPROFILE="$HOME" APPDATA="$HOME/AppData/Roaming" LOCALAPPDATA="$HOME/AppData/Local"
+          git config --file "$HOME/.gitconfig" --add include.path "/c/Users/runneradmin/.gitconfig"
+          cat "$HOME/.gitconfig"; git config --global --list --show-origin | head
+          export PATH="$(cd "$tools" && pwd):$PATH"
+          uv --version; mise --version
+          uv cache dir; uv python dir; uv tool dir
+          mise doctor 2>&1 | head -40 || true
+          UV_TOOL_DIR="$RUNNER_TEMP/gateseal-command" UV_TOOL_BIN_DIR="$tools" uv tool install --no-config --managed-python --python 3.14 pre-commit
+          ls "$tools"; pre-commit --version
+          python - <<'PY' || true
+          PY
+          find /c/Users/runneradmin -newer "$tools/uv.zip" -type f 2>/dev/null | head -30
+          echo "$tools" >> "$GITHUB_PATH"
+      - name: Next step, default shell
+        run: |
+          pre-commit --version
+          uv --version
+          python -c "import os,pathlib; print(pathlib.Path.home(), os.path.expanduser('~/.cache'))"
