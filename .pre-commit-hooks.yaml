@@ -1,0 +1,37 @@
+- id: gateseal-check
+  name: Check files and tools against gateseal.lock
+  description: Compare the staged Manifest, the staged owned files and each installed tool checked at commit with gateseal.lock.
+  entry: gateseal-check
+  language: python
+  pass_filenames: false
+  always_run: true
+  fail_fast: true
+  stages: [pre-commit]
+- id: gateseal-lfs-check
+  name: Check that a push uploads to Git LFS
+  description: Stop a push from a clone that commits Git LFS pointers and has no push hook that uploads them.
+  entry: gateseal-lfs-check
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
+- id: gateseal-node-packages
+  name: Install the Node project's packages from its lockfile
+  description: Install the packages that the lockfile of the repository's Node project pins, without install scripts, before the hooks that read them. Arguments name an executable of those packages and its own arguments, which run after the install. A failed install or program stops the later hooks.
+  entry: gateseal-node-packages
+  language: python
+  pass_filenames: false
+  always_run: true
+  fail_fast: true
+- id: gateseal-npm-tool
+  name: Start a tool from npm on the pinned Node
+  description: Start a tool from npm on the Node that gateseal.lock pins, from the packages that the tool's lockfile pins. The first argument is the tool's name, the second its executable's, and the rest are the tool's own.
+  entry: python -I -m gateseal.npm_tool
+  language: python
+  require_serial: true
+- id: gateseal-uv-tool
+  name: Start a tool in its own environment of the uv project
+  description: Start a tool with uv run in the repository's uv project, in the tool's own environment under .gateseal/environments. The first argument is the tool's name, and the rest are uv run's options, the tool's executable and its own arguments.
+  entry: python -I -m gateseal.uv_tool
+  language: python
+  require_serial: true
