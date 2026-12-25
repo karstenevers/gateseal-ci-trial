@@ -18,11 +18,11 @@
   },
   "exceptions": {},
   "gateseal": {
-    "commit": "cd661693bdff482e462700e1392f957cf98ea82d",
+    "commit": "d333eea9b16ab849ed73f506ff54428ba22363d2",
     "repository": "https://github.com/karstenevers/gateseal-ci-trial",
     "version": "0.4.0rc1"
   },
-  "inputs_fingerprint": "c36acd2eae36c2d504d455b3045e3e4ac0f91cde477d59274af81ba014af0a41",
+  "inputs_fingerprint": "b9a1db6116df98d0bf758edf6d51923de4f6596d666d2104fe3daf00df5a6ef0",
   "manifest_sha256": "f199f3fa852ade57021199796138e4308bcb5ab04f32abebdcc8afdd20d6a99f",
   "native_artifacts": {
     "betterleaks": {
@@ -80,16 +80,16 @@
     ".github/workflows/gateseal.yml": {
       "encoding": "utf-8",
       "executable": false,
-      "sha256": "faa96325800e799fa6202b30e4b36d59aa15d8ab264bcb6a9799ba80f3f18350"
+      "sha256": "c63296832109ec712e52840369c529abfdb17ca2137a233285357e7a0446b668"
     },
     ".pre-commit-config.yaml": {
       "encoding": "utf-8",
       "executable": false,
-      "sha256": "adf9e25fe4b46eef221db8a1e8c0c039dd1fe7f48c2591ac98038c7952c27180"
+      "sha256": "f4688ce528fed1893725ce11944b7b3e4fc50230f1a87cb12e079086babbe106"
     }
   },
   "policy": {
-    "digest": "sha256:8c56c49fe35f01765a8af0a41bb9ce86b49588654e170e6d4805607f6c498c20",
+    "digest": "sha256:c196db5d9a3d8ccafa0565203d14df9bc1defa2666398703c5b7335b9957105e",
     "kind": "bundled",
     "release": "2026.11-team-tools"
   },
