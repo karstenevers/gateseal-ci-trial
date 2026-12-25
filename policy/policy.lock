@@ -85,6 +85,34 @@
               "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.9.0/betterleaks_1.9.0_windows_x64.zip"
             }
           }
+        },
+        "2.0.3": {
+          "platforms": {
+            "linux-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "1f1b00e5a4088d0a931f84ed1e784d78299ad736fcecdf45ac83e201bf0db204",
+              "sha256": "8790663ed57553f56aa8b750773c745fc900a5bf88055a224317fea37f096927",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_arm64.tar.gz"
+            },
+            "linux-x64": {
+              "executable": "betterleaks",
+              "executable_sha256": "180e4c18aa5f556b4b8e25c900840370bced8b6775105de9b84b20ef7f96b171",
+              "sha256": "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_x64.tar.gz"
+            },
+            "macos-arm64": {
+              "executable": "betterleaks",
+              "executable_sha256": "1da6e503b2355f256c781cbaf74ddc9afb92413acf8c6123710b77b7af324474",
+              "sha256": "66b4ee570aeb0a8183503c89f39c5f619a526756ddc07ceaf67e7903754b7fce",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_darwin_arm64.tar.gz"
+            },
+            "windows-x64": {
+              "executable": "betterleaks.exe",
+              "executable_sha256": "9eb36b93bae80b4b8da45aae107b036837a08e8f2cf2ca9cca517ebb82fdeaf1",
+              "sha256": "16a54819cfa171e42f71ff2814ae88c4bd6d29761b53d2c62b0d0b50f059b2f6",
+              "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_windows_x64.zip"
+            }
+          }
         }
       }
     },
@@ -94,6 +122,9 @@
           "package": "coverage"
         },
         "7.17.3": {
+          "package": "coverage"
+        },
+        "7.18.0": {
           "package": "coverage"
         }
       }
@@ -364,6 +395,9 @@
       "versions": {
         "6.46.1": {
           "lockfile_sha256": "8ca59a3eef32ee898e489925c68b9523977414bd43118fef4d093b9f9ed06800"
+        },
+        "6.58.0": {
+          "lockfile_sha256": "0a0a0835b0b0710e54259e2340c64808e27b27f01ee5616f8210da85ea6221fa"
         }
       }
     },
@@ -392,6 +426,30 @@
               "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_windows_amd64.exe"
             }
           }
+        },
+        "2.8.1": {
+          "platforms": {
+            "linux-arm64": {
+              "executable": "osv-scanner",
+              "sha256": "883a9bd165b837e92a745ec87d7a307d663420009f553d1a78415a399a7d63fc",
+              "url": "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_arm64"
+            },
+            "linux-x64": {
+              "executable": "osv-scanner",
+              "sha256": "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f",
+              "url": "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64"
+            },
+            "macos-arm64": {
+              "executable": "osv-scanner",
+              "sha256": "93c32a5854767fe0d99a5065ee082d9d9f62a20499b3dae2d0d7d21e62d84fe5",
+              "url": "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_darwin_arm64"
+            },
+            "windows-x64": {
+              "executable": "osv-scanner.exe",
+              "sha256": "aa70d283726977941ff7a0f227601f763b359b68d81f24e8514e7fe7b90809af",
+              "url": "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_windows_amd64.exe"
+            }
+          }
         }
       }
     },
@@ -409,6 +467,9 @@
       "versions": {
         "3.10.1": {
           "lockfile_sha256": "063f3437b59d4aa948ca24043db027ec3c6b1313477111aee4ef2c9bb4ebff3c"
+        },
+        "3.10.3": {
+          "lockfile_sha256": "9ea3f3075c98c295d26226f1830af940d5283ec3c71cb3491045c5da0022b653"
         }
       }
     },
@@ -433,6 +494,9 @@
         },
         "0.17.5": {
           "revision": "ef6cf06c079dd6b299dfc720b0f14400c9d168e1"
+        },
+        "0.17.8": {
+          "revision": "580f4ecf88124e8226fb96231fe92f115d14b339"
         }
       }
     },
@@ -453,6 +517,9 @@
         },
         "7.0.2": {
           "lockfile_sha256": "91be8cee6a5430344ba8575aaa6e0f496e4be17114f347fa58ffe55a0ff2def3"
+        },
+        "7.1.2": {
+          "lockfile_sha256": "40fe446835cf48b3efff38e4f411e10a34217a3cc5adf7e2d699bc768decc143"
         }
       }
     },
@@ -460,6 +527,9 @@
       "versions": {
         "0.13.9": {
           "revision": "00eaed0068329eb6ca6bcb8de7b46c372d8d1c19"
+        },
+        "0.14.0": {
+          "revision": "9c045ec19dc98040ec6b39dc18b1939e9640187a"
         }
       }
     },
@@ -467,6 +537,9 @@
       "versions": {
         "0.13.9": {
           "revision": "00eaed0068329eb6ca6bcb8de7b46c372d8d1c19"
+        },
+        "0.14.0": {
+          "revision": "9c045ec19dc98040ec6b39dc18b1939e9640187a"
         }
       }
     },

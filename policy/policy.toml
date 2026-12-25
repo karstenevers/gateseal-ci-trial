@@ -18,7 +18,7 @@ exclude = []
 hook_ids = ["ruff-check", "ruff-format"]
 configuration = "rules/ruff.toml"
 pin = "0.17.5"
-reviewed = ["0.17.5", "0.17.1"]
+reviewed = ["0.17.8", "0.17.5", "0.17.1"]
 
 [capabilities.python.choices]
 target_version = "py311"
@@ -28,7 +28,7 @@ target_version = "py311"
 # python-crap reads, so python-crap needs python-tests too.
 [capabilities.python-tests.tools.coverage]
 pin = "7.17.3"
-reviewed = ["7.17.3", "7.17.2"]
+reviewed = ["7.18.0", "7.17.3", "7.17.2"]
 
 # python-crap scores each changed function from that report. The rules set
 # the limit.
@@ -57,7 +57,7 @@ reviewed = ["1.1.414"]
 # the uv that the pin names.
 [capabilities.python-lock.tools.uv-lock]
 pin = "0.13.9"
-reviewed = ["0.13.9"]
+reviewed = ["0.14.0", "0.13.9"]
 
 # python-audit runs only in the gate. It asks a vulnerability service about
 # each locked package, so a new advisory can fail a run without a commit. The
@@ -65,7 +65,7 @@ reviewed = ["0.13.9"]
 [capabilities.python-audit.tools.uv-audit]
 configuration = "rules/uv-audit.toml"
 pin = "0.13.9"
-reviewed = ["0.13.9"]
+reviewed = ["0.14.0", "0.13.9"]
 
 # python-dependencies runs deptry in the repository's uv project. It finds
 # unused, missing and transitive dependencies.
@@ -76,7 +76,7 @@ reviewed = ["0.25.1"]
 [capabilities.secrets.tools.betterleaks]
 configuration = "rules/betterleaks.toml"
 pin = "1.10.1"
-reviewed = ["1.10.1", "1.9.0", "1.8.0"]
+reviewed = ["2.0.3", "1.10.1", "1.9.0", "1.8.0"]
 
 # typescript checks staged TypeScript files with ESLint, then formats them with
 # Prettier, so Prettier formats what ESLint's fixes leave. Both run from npm on
@@ -96,7 +96,7 @@ typescript = "6.0.3"
 [capabilities.typescript.tools.prettier]
 configuration = "rules/prettier.toml"
 pin = "3.10.1"
-reviewed = ["3.10.1"]
+reviewed = ["3.10.3", "3.10.1"]
 
 [capabilities.typescript.choices]
 exclude = []
@@ -109,7 +109,7 @@ exclude = []
 # accepts them with "ignoreDeprecations": "6.0", and 5.9.3 accepts them as is.
 [capabilities.typescript-types.tools.tsc]
 pin = "6.0.3"
-reviewed = ["6.0.3", "7.0.2", "5.9.3"]
+reviewed = ["6.0.3", "7.0.2", "5.9.3", "7.1.2"]
 
 # typescript-audit runs only in the gate, for an npm project. OSV-Scanner asks
 # the OSV service about each package in package-lock.json, so a new advisory
@@ -117,7 +117,7 @@ reviewed = ["6.0.3", "7.0.2", "5.9.3"]
 [capabilities.typescript-audit.tools.osv-scanner]
 configuration = "rules/osv-scanner.toml"
 pin = "2.7.1"
-reviewed = ["2.7.1"]
+reviewed = ["2.8.1", "2.7.1"]
 
 # typescript-unused runs knip at a push and in the gate, in the repository's
 # own npm or pnpm project. It finds unused files, exports and dependencies.
@@ -125,7 +125,7 @@ reviewed = ["2.7.1"]
 [capabilities.typescript-unused.tools.knip]
 configuration = "rules/knip.toml"
 pin = "6.46.1"
-reviewed = ["6.46.1"]
+reviewed = ["6.58.0", "6.46.1"]
 
 # typescript-vitest and typescript-jest run the tests once, with coverage, at
 # a push and in the gate, in the repository's own npm or pnpm project. Select
