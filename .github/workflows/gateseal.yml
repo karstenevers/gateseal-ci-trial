@@ -27,7 +27,7 @@ jobs:
         env:
           GATESEAL_PYTHON: "~=3.14.10"
           GATESEAL_REPOSITORY: "https://github.com/karstenevers/gateseal-ci-trial"
-          GATESEAL_COMMIT: "cd661693bdff482e462700e1392f957cf98ea82d"
+          GATESEAL_COMMIT: "d333eea9b16ab849ed73f506ff54428ba22363d2"
         run: |
           set -euo pipefail
           unsupported() {
@@ -66,7 +66,7 @@ jobs:
           export HOME="$RUNNER_TEMP/gateseal-home"
           unset GIT_CONFIG_GLOBAL GIT_TEMPLATE_DIR PRE_COMMIT_HOME SKIP UV_CACHE_DIR
           unset UV_PYTHON_CACHE_DIR UV_PYTHON_INSTALL_DIR UV_CONFIG_FILE
-          unset UV_PROJECT_ENVIRONMENT PIP_CACHE_DIR VIRTUALENV_OVERRIDE_APP_DATA
+          unset UV_PROJECT_ENVIRONMENT
           for name in ${!MISE_@}; do
             unset "$name"
           done
@@ -81,6 +81,8 @@ jobs:
           export TMP="$HOME/tmp"
           export TMPDIR="$HOME/tmp"
           export MISE_SYSTEM_DATA_DIR="$HOME/mise-system"
+          export PIP_CACHE_DIR="$HOME/.cache/pip"
+          export VIRTUALENV_OVERRIDE_APP_DATA="$HOME/.cache/virtualenv"
           mkdir -p "$HOME" "$TEMP"
           if [ -n "$agent_global" ]; then
             git config --file "$HOME/.gitconfig" --add include.path "$agent_global"
