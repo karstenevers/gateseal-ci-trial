@@ -1,0 +1,77 @@
+# gateseal owns this file; gateseal configure writes it from the reviewed policy.
+# Run Ruff natively with `ruff check --config .gateseal/ruff.toml`.
+line-length = 88
+
+[lint]
+select = [
+    # The rule set that Ruff's documentation recommends.
+    "E", "F", "I", "UP", "B", "SIM",
+    # A function has a complexity of at most 10.
+    "C90",
+    # No commented-out code, and no print outside the output module.
+    "ERA", "T20",
+    # No blanket `# type: ignore`, no blanket or unused `# noqa`.
+    "PGH003", "PGH004", "RUF100",
+    # Security checks from Bandit.
+    "S",
+    # One pytest style.
+    "PT",
+    # No caught-all exception, and no handler that hides the error.
+    "BLE", "TRY",
+    # No leftover from work in progress: debugger calls, TODO marks,
+    # unused arguments and empty placeholders.
+    "T10", "FIX", "ARG", "PIE",
+    # Imports stay at the top of the file, and tests are not switched off.
+    "PLC0415", "TID251",
+    # Common mistakes: an unchecked subprocess, a loop variable that is
+    # overwritten, a naive date, a shadowed builtin, a needless branch.
+    "PLE", "PLW", "PLR", "RUF", "DTZ", "ASYNC", "A", "RET", "C4", "LOG",
+    # No reach into private members, and no `Any` in a signature.
+    "SLF", "ANN401",
+    # One naming style.
+    "N",
+    # A docstring is optional. One that exists has one form and is complete.
+    "D",
+]
+ignore = [
+    # ruff format owns the line length.
+    "E501",
+    # Tests written with unittest stay as they are.
+    "PT009", "PT027",
+    # These two flag almost every subprocess call.
+    "S603", "S607",
+    # Style rules on exception messages and on where a raise sits.
+    "TRY003", "TRY300", "TRY301",
+    # No docstring is required.
+    "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",
+    # C90 already limits branches, and these limits give many findings.
+    "PLR0911", "PLR0912", "PLR0917", "PLR2004",
+]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.pylint]
+max-args = 5
+max-statements = 50
+
+[lint.flake8-tidy-imports.banned-api]
+"pytest.mark.skip".msg = "A skipped test hides a failure. Fix the test, or use skipif with a reason."
+"pytest.mark.xfail".msg = "An expected failure hides a failure. Fix the code or the test."
+"unittest.skip".msg = "A skipped test hides a failure. Fix the test, or use skipIf with a reason."
+"unittest.expectedFailure".msg = "An expected failure hides a failure. Fix the code or the test."
+
+[lint.per-file-ignores]
+# The output module of a repository is the one file that prints.
+"output.py" = ["T201"]
+# Tests use assert, made-up passwords and fixed temporary paths.
+# A pytest fixture is often an argument that the test does not read.
+# A table of cases, a long scenario or a fixture builder with many keyword
+# defaults is easier to read whole, so the size limits skip tests.
+"**/tests/**" = ["S101", "S105", "S106", "S108", "ARG", "C901", "PLR0913", "PLR0915"]
+"test_*.py" = ["S101", "S105", "S106", "S108", "ARG", "C901", "PLR0913", "PLR0915"]
+"*_test.py" = ["S101", "S105", "S106", "S108", "ARG", "C901", "PLR0913", "PLR0915"]
+"conftest.py" = ["S101", "S105", "S106", "S108", "ARG", "C901", "PLR0913", "PLR0915"]

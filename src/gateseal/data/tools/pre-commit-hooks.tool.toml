@@ -1,0 +1,81 @@
+# Its hooks are the repository's own code at the locked revision, so the
+# revision proves them.
+kind = "pre-commit-repository"
+stages = ["commit", "run", "ci"]
+scope = "files"
+
+[source]
+repository = "https://github.com/pre-commit/pre-commit-hooks"
+tag = "v{version}"
+
+[hooks.trailing-whitespace]
+name = "trim trailing whitespace"
+output = "plain"
+
+[hooks.end-of-file-fixer]
+name = "fix end of files"
+output = "plain"
+
+# The final -- of a hook ends the options before pre-commit appends file
+# names, so a file named like an option is checked as a file.
+[hooks.mixed-line-ending]
+name = "mixed line ending"
+args = ["--"]
+output = "plain"
+
+# These files hold JSON with comments, which their tools read and this hook
+# refuses.
+[hooks.check-json]
+name = "check json"
+args = ["--"]
+exclude = '(^|/)(tsconfig|jsconfig)(\.[^/]+)?\.json$|(^|/)\.vscode/[^/]+\.json$|(^|/)\.?devcontainer\.json$'
+output = "plain"
+
+[hooks.check-yaml]
+name = "check yaml"
+output = "plain"
+
+[hooks.check-toml]
+name = "check toml"
+args = ["--"]
+output = "plain"
+
+[hooks.check-merge-conflict]
+name = "check for merge conflicts"
+args = ["--"]
+output = "plain"
+
+[hooks.check-added-large-files]
+name = "check for added large files"
+args = ["--"]
+output = "plain"
+
+[hooks.check-case-conflict]
+name = "check for case conflicts"
+args = ["--"]
+output = "plain"
+
+[hooks.check-symlinks]
+name = "check for broken symlinks"
+args = ["--"]
+output = "plain"
+
+[hooks.destroyed-symlinks]
+name = "detect destroyed symlinks"
+args = ["--"]
+output = "plain"
+
+[hooks.detect-private-key]
+name = "detect private key"
+args = ["--"]
+output = "plain"
+
+[hooks.check-executables-have-shebangs]
+name = "check that executables have shebangs"
+args = ["--"]
+output = "plain"
+
+[hooks.check-shebang-scripts-are-executable]
+name = "check that scripts with shebangs are executable"
+args = ["--"]
+output = "plain"

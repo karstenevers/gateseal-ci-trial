@@ -1,0 +1,36 @@
+# tsc with the strict flags on its command line. A flag there wins over the
+# project's tsconfig.json. Each strict check has its own flag, because
+# tsconfig.json can turn each one off by name, and noCheck there turns every
+# check off.
+kind = "node-project"
+stages = ["push", "ci"]
+scope = "project"
+start_files = ["package.json", "package-lock.json", "pnpm-lock.yaml", "tsconfig.json"]
+
+[source]
+package = "typescript"
+
+[executable]
+name = "tsc"
+
+[hooks.tsc-strict]
+name = "tsc with strict flags"
+args = [
+    "--noEmit",
+    "--project",
+    "tsconfig.json",
+    "--strict",
+    "--noImplicitAny",
+    "--noImplicitThis",
+    "--strictNullChecks",
+    "--strictFunctionTypes",
+    "--strictBindCallApply",
+    "--strictPropertyInitialization",
+    "--strictBuiltinIteratorReturn",
+    "--useUnknownInCatchVariables",
+    "--alwaysStrict",
+    "--noUncheckedIndexedAccess",
+    "--noCheck",
+    "false",
+]
+output = "plain"
