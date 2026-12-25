@@ -1,0 +1,30 @@
+# Scratch evidence run for the tool releases job. It differs from the
+# documented workflow in three ways: it starts on a push, it installs gateseal
+# from this branch, and the job's own token writes.
+name: scratch tool releases
+on:
+  push:
+    branches: ["trial/219-scratch"]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: scratch-tool-releases
+jobs:
+  tool-releases:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install: false
+      - name: A policy that is current
+        run: uvx --python 3.14.10 --from . gateseal policy outdated policy-current --pull-request
+        env:
+          GATESEAL_UPGRADE_TOKEN: ${{ github.token }}
+      - name: A policy with tools behind
+        run: uvx --python 3.14.10 --from . gateseal policy outdated policy --pull-request
+        env:
+          GATESEAL_UPGRADE_TOKEN: ${{ github.token }}

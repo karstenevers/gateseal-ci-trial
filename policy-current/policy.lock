@@ -1,0 +1,15 @@
+{
+  "components": {
+    "pre-commit-hooks": {
+      "versions": {
+        "5.0.0": {
+          "revision": "cef0300fd0fc4d2a87a85fa2093c6b283ea36f4b"
+        },
+        "6.0.0": {
+          "revision": "3e8a8703264a2f4a69428a0aa4dcb512790b2c8c"
+        }
+      }
+    }
+  },
+  "generated_by": "gateseal policy lock"
+}
