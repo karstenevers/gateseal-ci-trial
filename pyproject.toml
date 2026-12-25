@@ -40,11 +40,11 @@ gateseal-node-packages = "gateseal.node_packages:main"
 
 [dependency-groups]
 dev = [
-    "coverage==7.17.3",
+    "coverage==7.18.0",
     "pytest==9.2.0",
-    "pytest-xdist==3.8.0",
+    "pytest-xdist==3.9.0",
     "pytestmut==0.1.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "pyright==1.1.414",
     "pre-commit==4.7.0",
 ]
@@ -52,7 +52,7 @@ docs = [
     "markdown-callouts==0.4.0",
     "mkdocs==1.6.1",
     "mkdocs-material==9.8.2",
-    "pymdown-extensions==13.1",
+    "pymdown-extensions==14.0",
 ]
 
 [tool.uv.dependency-groups]

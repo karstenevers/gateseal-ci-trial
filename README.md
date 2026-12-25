@@ -119,7 +119,7 @@ A repository can also run its own script as a check. See [Adjust a setup](docs/a
 | Use one standard in many repositories | `--policy <URL> --policy-tag <tag>` | [Adopt a team policy](docs/adopt-a-team-policy.md) |
 | Get a pull request for each new policy release | `follow_policy = true` in `[ci]` | [Follow policy releases automatically](docs/upgrade.md#follow-policy-releases-automatically) |
 | Publish a team standard | `gateseal policy init <dir>`, commit, then tag a release | [Author a team policy](docs/author-a-policy.md) |
-| Get a pull request for new tool releases | A weekly job in the policy repository | [Keep tool versions current](docs/author-a-policy.md#keep-tool-versions-current) |
+| Get a pull request for new tool releases | A scheduled job in the policy repository | [Keep tool versions current](docs/author-a-policy.md#keep-tool-versions-current) |
 | Let a coding agent read the results | `--json` on any command | [Commands and results](docs/commands-and-results.md) |
 | Fix a check that stops or does not run | Look up the symptom | [Troubleshoot](docs/troubleshooting.md) |
 | Learn the design | The Manifest, the Lock and the policy | [How gateseal works](docs/architecture.md) |

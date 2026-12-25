@@ -62,6 +62,7 @@ nav:
       - The CI gate: ci-gate.md
       - GitHub Actions: github-ci.md
       - Azure Pipelines: azure-pipelines.md
+      - Keep CI fast: keep-ci-fast.md
   - Team policies:
       - Adopt a team policy: adopt-a-team-policy.md
       - Author a team policy: author-a-policy.md

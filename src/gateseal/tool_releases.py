@@ -94,7 +94,8 @@ def _report(releases: list[NewestRelease]) -> Result:
         return Result(
             "policy outdated",
             "current",
-            "Every tool is current. The policy reviews the newest release of each.",
+            "Every tool is current. No tool has a newer stable release than the "
+            "policy reviews.",
             entries=entries,
         )
     first = behind[0]
@@ -117,7 +118,8 @@ def offer(root: Path, follower: Follower, environment: Mapping[str, str]) -> Res
     """Review each newer release, and offer the files as one pull request.
 
     Every pin stays. A release that gateseal policy add refuses stays out, and
-    the pull request gives the reason. The job fails when none is left.
+    the pull request gives the reason. The job fails when none is left. The
+    job can push, so gateseal policy add runs no code of a release in it.
     """
     # A job that cannot open the pull request fails before it reads upstream.
     access = follower.access(environment)
@@ -130,7 +132,8 @@ def offer(root: Path, follower: Follower, environment: Mapping[str, str]) -> Res
         if not release.behind:
             continue
         try:
-            changed.update(authoring.add(root, release.tool, release.version).changed)
+            review = authoring.add(root, release.tool, release.version, run_code=False)
+            changed.update(review.changed)
             added.append(release)
         except GatesealError as exc:
             refused.append((release, exc))

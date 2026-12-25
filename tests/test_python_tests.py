@@ -104,6 +104,18 @@ def test_prices():
     *cents, cents_total = Path(__file__).with_name("prices.csv").read_text().split()
     assert total([int(each) for each in cents]) == int(cents_total)
 """
+CONFTEST = """\
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def worker(request):
+    name = getattr(request.config, "workerinput", {}).get("workerid", "none")
+    Path(__file__).with_name("workers").joinpath(name).touch()
+"""
+"""Each test leaves a file named after the worker process that ran it."""
 HOOKS = (
     "clear coverage data",
     "tests with coverage",
@@ -324,6 +336,52 @@ def test_a_push_reports_the_coverage_of_its_own_test_run_alone(shop):
     assert code == 0, shown
     report = json.loads((shop.clone / ".gateseal/reports/coverage.json").read_text())
     assert report["files"][native("src/shop/pricing.py")]["missing_lines"] == [5]
+
+
+def test_a_run_in_worker_processes_gives_the_report_of_a_one_core_run(installed, shop):
+    """The later checks pass on the workers' coverage, as on one core's."""
+    pyproject = (shop.clone / "pyproject.toml").read_text()
+    workers = (
+        pyproject.replace('"pytest==9.2.0"', '"pytest==9.2.0", "pytest-xdist==3.8.0"')
+        .replace(
+            'testpaths = ["tests"]\n', 'testpaths = ["tests"]\naddopts = ["-n", "2"]\n'
+        )
+        .replace(
+            "[tool.coverage.run]\n", '[tool.coverage.run]\npatch = ["subprocess"]\n'
+        )
+    )
+    ran = shop.clone / "tests/workers"
+
+    def report(settings):
+        """Push settings, and return the report, the workers and the output."""
+        shutil.rmtree(ran, ignore_errors=True)
+        ran.mkdir()
+        (shop.clone / "pyproject.toml").write_text(settings)
+        success(["uv", "lock"], shop.clone, installed.environment)
+        shop.commit({})
+        code, shown = shop.push()
+        assert code == 0, shown
+        found = json.loads((shop.clone / ".gateseal/reports/coverage.json").read_text())
+        names = {path.name for path in ran.iterdir()}
+        return (found["files"], found["totals"]), names, shown
+
+    shop.commit(
+        {
+            ".gitignore": "__pycache__/\ntests/workers/\n",
+            "src/shop/pricing.py": shop.appended(
+                "src/shop/pricing.py", DISCOUNT + SHIPPING
+            ),
+            "tests/test_discount.py": TEST_DISCOUNT,
+            "tests/test_shipping.py": TEST_SHIPPING,
+            "tests/conftest.py": CONFTEST,
+        }
+    )
+    in_workers, names, shown = report(workers)
+    assert names >= {"gw0", "gw1"}
+    assert [status(name, shown) for name in HOOKS] == ["Passed"] * len(HOOKS), shown
+    on_one_core, names, _ = report(workers.replace('"-n", "2"', '"-n", "0"'))
+    assert names == {"none"}
+    assert in_workers == on_one_core
 
 
 def test_a_failing_test_stops_the_push_and_the_gate_naming_it(installed, shop):

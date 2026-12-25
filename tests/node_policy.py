@@ -238,7 +238,9 @@ def releases(monkeypatch):
     """Serve the team policy's tags and Node, and resolve its npm packages."""
     hooks = TeamUpstream()
     fake = Releases(hooks.files | node_files(), hooks.tags)
-    monkeypatch.setattr(authoring, "Releases", lambda git, scratch, rerun: fake)
+    monkeypatch.setattr(
+        authoring, "Releases", lambda git, scratch, rerun, run_code: fake
+    )
     return fake
 
 

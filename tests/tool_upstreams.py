@@ -48,6 +48,18 @@ pin = "6.0.3"
 reviewed = ["6.0.3", "7.0.2"]
 """
 
+ESLINT = """
+[capabilities.typescript.tools.eslint]
+configuration = "rules/eslint.toml"
+pin = "10.15.0"
+reviewed = ["10.15.0"]
+"""
+"""An ESLint whose rule file names a preset, which policy lock reads by running it."""
+
+ESLINT_RULES = 'files = ["**/*.ts"]\npresets = ["eslint/recommended"]\n'
+
+PRESETS = {"eslint": {"recommended": [{"rules": {"no-debugger": "error"}}]}}
+
 REPOSITORIES = {
     "pre-commit-hooks": "https://github.com/pre-commit/pre-commit-hooks",
     "betterleaks": "https://github.com/betterleaks/betterleaks",
@@ -72,8 +84,9 @@ class Upstreams:
         self.betterleaks("1.10.1")
         self.pypi = {}
         self.coverage("7.17.3")
-        self.npm = []
-        self.typescript("6.0.3", "7.0.2")
+        self.npm = {}
+        self.package("typescript", "6.0.3", "7.0.2")
+        (root / "presets.json").write_text(json.dumps(PRESETS))
 
     def write(self, url, data):
         path = self.root / url.removeprefix("https://")
@@ -95,11 +108,17 @@ class Upstreams:
         self.write("https://pypi.org/pypi/coverage/json", page)
         self.write(f"https://pypi.org/pypi/coverage/{version}/json", b"{}")
 
-    def typescript(self, *versions):
-        self.npm += versions
-        page = json.dumps({"versions": dict.fromkeys(self.npm, {})}).encode()
-        self.write("https://registry.npmjs.org/typescript", page)
-        packages = [{"typescript": version} for version in self.npm]
+    def package(self, name, *versions):
+        """Publish versions of the npm package name, each installed alone."""
+        published = self.npm.setdefault(name, [])
+        published += versions
+        page = json.dumps({"versions": dict.fromkeys(published, {})}).encode()
+        self.write(f"https://registry.npmjs.org/{name}", page)
+        packages = [
+            {package: version}
+            for package, listed in self.npm.items()
+            for version in listed
+        ]
         found = {json.dumps(package): lockfile(package) for package in packages}
         (self.root / "npm.json").write_text(json.dumps(found))
 
@@ -139,7 +158,7 @@ def offline(request, upstreams):
                 patch.setattr(sys, "argv", ["", str(upstreams.root), *arguments])
                 # The driver replaces these, and patch puts them back.
                 patch.setattr(urllib.request, "_opener", None)
-                for name in ("lockfile", "evaluate"):
+                for name in ("lockfile", "_evaluate"):
                     patch.setattr(
                         authoring.Releases, name, getattr(authoring.Releases, name)
                     )
@@ -151,10 +170,12 @@ def offline(request, upstreams):
     yield run
 
 
-def write_policy(folder, gateseal):
-    """Write the policy into folder and lock it against its upstreams."""
+def write_policy(folder, gateseal, eslint=False):
+    """Write the policy into folder, with ESLINT if eslint, and lock it."""
     (folder / "rules").mkdir(parents=True)
-    (folder / "policy.toml").write_text(POLICY)
+    (folder / "policy.toml").write_text(POLICY + (ESLINT if eslint else ""))
+    if eslint:
+        (folder / "rules" / "eslint.toml").write_text(ESLINT_RULES)
     rules = "rules/betterleaks.toml"
     (folder / rules).write_bytes((bundled_root() / rules).read_bytes())
     gateseal(folder, "policy", "lock")

@@ -1,10 +1,10 @@
 """Report which tools of a policy have a newer release: gateseal policy outdated."""
 
 import json
-import shutil
 
 import pytest
 from both_commands import BOTH
+from conftest import remove_tree
 from tool_upstreams import Upstreams, files, offline, write_policy
 
 HOOKS = "https://github.com/pre-commit/pre-commit-hooks/releases/tag"
@@ -53,13 +53,14 @@ def test_a_policy_that_reviews_every_newest_release_is_current(gateseal, policy)
     assert (found["tsc"]["pin"], found["tsc"]["newest"]) == ("6.0.3", "7.0.2")
     text = gateseal(policy, "policy", "outdated")
     assert text == (
-        "Every tool is current. The policy reviews the newest release of each.\n"
+        "Every tool is current. No tool has a newer stable release than the "
+        "policy reviews.\n"
     )
 
 
 def test_the_report_lists_each_tool_that_is_behind(gateseal, upstreams, policy):
     upstreams.tag("pre-commit-hooks", "v6.2.0", "v6.10.0")
-    upstreams.typescript("7.1.0")
+    upstreams.package("typescript", "7.1.0")
     code, found = releases(gateseal, policy)
     assert code == "outdated"
     assert found["pre-commit-hooks"] == {
@@ -98,7 +99,7 @@ def test_the_report_lists_each_tool_that_is_behind(gateseal, upstreams, policy):
         ("coverage", lambda u: u.coverage("7.18.0", (True, True)), None),
         ("coverage", lambda u: u.coverage("7.18.0", ()), None),
         ("coverage", lambda u: u.coverage("7.18.0b1"), None),
-        ("tsc", lambda u: u.typescript("7.1.0-dev.20261217.1"), None),
+        ("tsc", lambda u: u.package("typescript", "7.1.0-dev.20261217.1"), None),
     ],
     ids=[
         "pre-release tag",
@@ -126,7 +127,7 @@ def test_an_unreachable_upstream_fails_as_policy_lock_does(
     gateseal, upstreams, policy, read
 ):
     if read == "tags":
-        shutil.rmtree(upstreams.root / "pre-commit-hooks")
+        remove_tree(upstreams.root / "pre-commit-hooks")
     env = {"UNREACHABLE": "1"} if read == "download" else {}
     output = gateseal(policy, "policy", "outdated", "--json", code=4, env=env)
     refused = json.loads(output)

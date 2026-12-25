@@ -42,6 +42,8 @@ These keys need gateseal 0.3.0 or later. Move the repository to it with `gatesea
 
 To get a pull request for each new release of a team policy, add `follow_policy = true`. See [Follow policy releases automatically](upgrade.md#follow-policy-releases-automatically).
 
+For a slow gate, see [Keep CI fast](keep-ci-fast.md).
+
 ## Run the gate in your own workflow
 
 To run the gate as a job of your own workflow, add `standalone = false` and leave out `default_branch`, `branches` and `schedule`:

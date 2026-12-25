@@ -9,15 +9,20 @@ change the manifest, policy or lock format, and its entry says how to move.
 
 ### Added
 
-- `gateseal policy outdated` reports the pin and the newest stable release of
-  each tool in a policy, and which tools have a newer release than the policy
-  reviews. With `--pull-request` in a CI job, it adds each newer release to the
-  reviewed versions and offers the changed files as one pull request. No pin
-  changes. See "Keep tool versions current" in the policy author's guide for a
-  weekly GitHub Actions workflow.
+- `gateseal policy outdated` lists the tools of a policy that have a newer
+  stable release. In a CI job, `--pull-request` adds those releases to the
+  reviewed versions in one pull request and changes no pin. See "Keep tool
+  versions current" in the policy author's guide.
+- Tested definitions for a team policy, of
+  [ShellCheck, shfmt, hadolint and actionlint](docs/add-a-tool.md#lint-shell-scripts-dockerfiles-and-workflows)
+  and of [codespell and yamllint](docs/add-a-tool.md#check-spelling-and-yaml-style).
 
 ### Changed
 
+- A new docs page, "Keep CI fast", lists what makes the CI gate faster: the
+  time budget, tests on all cores, a larger runner, a merge queue and the gate
+  as a job of your own workflow.
+- The docs show how to run `python-tests` on all cores with `pytest-xdist`.
 - The docs show `pre-commit install` again as the step for a developer in a
   configured repository, who needs no gateseal. `gateseal fetch` stays an
   option, and the docs say what it adds.

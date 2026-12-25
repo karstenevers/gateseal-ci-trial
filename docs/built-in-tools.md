@@ -57,6 +57,20 @@ The tests run at every push and in every CI gate, whatever changed, because test
   shipping = 20
   ```
 
+- **Python tests on all cores.** The tests run on one core by default. Add `pytest-xdist` to the project's default dependency group and these settings to `pyproject.toml`:
+
+  ```toml
+  [tool.pytest.ini_options]
+  addopts = ["-n", "auto"]
+
+  [tool.coverage.run]
+  patch = ["subprocess"]
+  ```
+
+  coverage.py then also measures the Python processes that the tests start in the project's environment, the workers included. So the coverage report and the CRAP scores equal those of a run on one core with the same settings. If a test starts a Python program of the project, such as its command line tool, the report now also counts that program's lines.
+
+  Try it for tests that take a minute or more. On four cores, 2,180 tests took 105 seconds instead of 346. For a short run, the start of the workers can take longer than the tests. Tests that share a file, a port or a database can fail when they run at the same time.
+
 - **Rules and versions.** The repository's own ESLint, Prettier and knip settings do not apply. A team changes rules, pins and ignored advisories in [its own policy](author-a-policy.md).
 - **Another reviewed version.** Add a [version exception](policy-contract.md#version-exceptions).
 

@@ -158,7 +158,9 @@ class Upstream:
 @pytest.fixture
 def upstream(monkeypatch):
     fake = Upstream()
-    monkeypatch.setattr(authoring, "Releases", lambda git, scratch, rerun: fake)
+    monkeypatch.setattr(
+        authoring, "Releases", lambda git, scratch, rerun, run_code: fake
+    )
     return fake
 
 

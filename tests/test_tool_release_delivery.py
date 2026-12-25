@@ -51,12 +51,14 @@ def gateseal(request, upstreams):
 class Job:
     """A policy repository's checkout, its server's repository, and the job."""
 
-    def __init__(self, gateseal, github, tmp_path, folder):
+    def __init__(self, gateseal, github, tmp_path, folder, eslint=False):
         self.gateseal = gateseal
         self.folder = folder
         self.hosted = tmp_path / "server" / "team" / "policy.git"
         self.checkout = clone(self.hosted, tmp_path / "checkout")
-        write_policy(self.checkout / folder, gateseal)
+        # The job runs on Linux, where Git keeps the line ends of policy.lock.
+        git(self.checkout, "config", "core.autocrlf", "false")
+        write_policy(self.checkout / folder, gateseal, eslint)
         git(self.checkout, "add", "-A")
         git(self.checkout, "commit", "-m", "Start the team policy")
         self.env = {
@@ -108,7 +110,7 @@ def tools(policy):
 def test_new_releases_become_one_pull_request_that_later_runs_update(
     job, upstreams, github
 ):
-    upstreams.typescript("7.1.0")
+    upstreams.package("typescript", "7.1.0")
     result = job.run()
     assert message(result) == f"Added the new tool releases in pull request {PULL}."
     lockfile = "locks/tsc-7.1.0.package-lock.json"
@@ -156,6 +158,7 @@ def test_new_releases_become_one_pull_request_that_later_runs_update(
     policy, _ = job.offered()
     assert tools(policy)["pre-commit-hooks"]["pin"] == "6.0.0"
     assert tools(policy)["pre-commit-hooks"]["reviewed"][0] == "6.1.0"
+    git(job.checkout, "checkout", "--force", "offered")
     job.gateseal(job.checkout, "policy", "check", "policy")
 
 
@@ -195,6 +198,55 @@ def test_a_release_that_cannot_be_added_stays_out_and_is_named(job, upstreams, g
     assert changed == ["policy/policy.lock", "policy/policy.toml"]
     assert tools(policy)["betterleaks"]["reviewed"] == ["1.10.1"]
     assert b"1.11.0" not in policy["policy.lock"]
+
+
+def test_the_job_adds_no_release_whose_lock_runs_its_code(
+    gateseal, upstreams, github, tmp_path
+):
+    """The job can push, and reading an ESLint preset runs the release's code."""
+    upstreams.package("eslint", "10.15.0")
+    job = Job(gateseal, github, tmp_path, "policy", eslint=True)
+    upstreams.package("eslint", "10.16.0")
+    upstreams.tag("pre-commit-hooks", "v6.1.0")
+    result = job.run()
+    refusal = (
+        "Locking eslint 10.16.0 runs the code of its packages to read its presets, "
+        "so a job that can push to this repository does not."
+    )
+    [warning] = [e for e in result["diagnostics"] if e["severity"] == "warning"]
+    assert warning == {
+        "severity": "warning",
+        "category": "review_by_hand",
+        "message": f"eslint 10.16.0 was not added: {refusal}",
+    }
+    [pull] = github.open
+    assert pull["body"] == (
+        f"{TABLE}{HOOKS_ROW}\nNot added:\n\n- eslint 10.16.0\n\n"
+        f"  ```text\n  {refusal}\n  ```\n\n{CLOSING}"
+    )
+    policy, _ = job.offered()
+    assert tools(policy)["eslint"]["reviewed"] == ["10.15.0"]
+
+    git(upstreams.root / "pre-commit-hooks", "tag", "-d", "v6.1.0")
+    refused = job.run(code=2)
+    assert refused["code"] == "review_by_hand"
+    step = "Review eslint 10.16.0, then run gateseal policy add eslint 10.16.0"
+    assert refused["next_steps"] == [f"{step} in the policy directory."]
+
+
+def test_the_job_runs_no_code_of_a_version_the_policy_reviews(
+    gateseal, upstreams, github, tmp_path
+):
+    """A lost lockfile makes any addition read the ESLint presets again."""
+    upstreams.package("eslint", "10.15.0")
+    job = Job(gateseal, github, tmp_path, "policy", eslint=True)
+    git(job.checkout, "rm", "-q", "policy/locks/eslint-10.15.0.package-lock.json")
+    git(job.checkout, "commit", "-q", "-m", "Lose a lockfile")
+    upstreams.tag("pre-commit-hooks", "v6.1.0")
+    refused = job.run(code=2)
+    assert refused["code"] == "review_by_hand"
+    assert "Locking eslint 10.15.0 runs the code" in message(refused)
+    assert (github.requests, job.branches()) == ([], "")
 
 
 def test_the_job_fails_when_no_release_can_be_added(job, upstreams, github):

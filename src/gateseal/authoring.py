@@ -72,14 +72,18 @@ class Releases:
     with the proxy and trust settings Python reads from the environment.
     npm resolves lockfiles on node, the policy's Node, as a hook's npm installs.
     A failed read's next step is to rerun the command that started it.
+    Without run_code, it runs no code of a release, so it reads no preset.
     """
 
     node: Node
 
-    def __init__(self, git: str, scratch: Path, rerun: str) -> None:
+    def __init__(
+        self, git: str, scratch: Path, rerun: str, run_code: bool = True
+    ) -> None:
         self.git = git
         self.scratch = scratch
         self.rerun = rerun
+        self.run_code = run_code
 
     def tags(self, repository: str) -> Iterable[str]:
         with self._origin(repository) as origin:
@@ -131,6 +135,24 @@ class Releases:
         return lockfile
 
     def evaluate(
+        self,
+        lockfile: Mapping[str, object],
+        program: Path,
+        argument: object,
+        tool: str,
+        version: str,
+    ) -> object:
+        if not self.run_code:
+            raise GatesealError(
+                "review_by_hand",
+                f"Locking {tool} {version} runs the code of its packages to read "
+                "its presets, so a job that can push to this repository does not.",
+                next_step=f"Review {tool} {version}, then run {self.rerun} in the "
+                "policy directory.",
+            )
+        return self._evaluate(lockfile, program, argument, tool, version)
+
+    def _evaluate(
         self,
         lockfile: Mapping[str, object],
         program: Path,
@@ -385,7 +407,7 @@ def _recorded(
 
 
 @contextlib.contextmanager
-def open_upstream(rerun: str) -> Generator[Releases]:
+def open_upstream(rerun: str, *, run_code: bool = True) -> Generator[Releases]:
     """Yield the upstream for one command, which rerun names in a next step."""
     release = platform.python_version()
     if not trusted(release):
@@ -398,11 +420,15 @@ def open_upstream(rerun: str) -> Generator[Releases]:
             f"gateseal=={__version__}, then rerun {rerun}.",
         )
     with tempfile.TemporaryDirectory(prefix="gateseal-") as scratch:
-        yield Releases(find_tool("git"), Path(scratch), rerun)
+        yield Releases(find_tool("git"), Path(scratch), rerun, run_code)
 
 
 def _resolve(
-    reader: Callable[[str], bytes], existing: bytes | None, rerun: str
+    reader: Callable[[str], bytes],
+    existing: bytes | None,
+    rerun: str,
+    *,
+    run_code: bool = True,
 ) -> tuple[dict[str, bytes], Policy]:
     """Return the Policy Lock of every version the policy reviews, and the policy.
 
@@ -413,7 +439,7 @@ def _resolve(
     """
     review = review_policy(reader)
     recorded, node = _recorded(existing, reader)
-    with open_upstream(rerun) as upstream:
+    with open_upstream(rerun, run_code=run_code) as upstream:
         document: dict[str, object] = {"generated_by": LOCK_COMMAND}
         if review.node is not None:
             document[NODE] = lock_node(review.node, node, upstream)
@@ -488,7 +514,7 @@ def _pin_step(catalog: Catalog, tool: str, exact: str) -> tuple[str, ...]:
     )
 
 
-def add(root: Path, tool: str, requested: str) -> Result:
+def add(root: Path, tool: str, requested: str, *, run_code: bool = True) -> Result:
     """Review an exact version of tool, and lock its facts from upstream.
 
     The version goes into the tool's reviewed list in policy.toml and its
@@ -507,6 +533,7 @@ def add(root: Path, tool: str, requested: str) -> Result:
             lambda name: edited if name == POLICY else snapshot.read(name),
             snapshot.read_optional(LOCK),
             command,
+            run_code=run_code,
         )
     except MissingUpstream as exc:
         if not new or (exc.name, exc.version) != (tool, exact):

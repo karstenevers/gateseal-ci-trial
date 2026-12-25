@@ -104,14 +104,17 @@ jobs:
 
 The job uses mise to lock tools from npm. Add the secret `GATESEAL_UPGRADE_TOKEN` to the policy repository, with the access that [Follow policy releases automatically](upgrade.md#follow-policy-releases-automatically) describes.
 
-You can also start the job by hand:
+The job runs each week, or when you start it by hand:
 
 - **A tool has a newer release.** The job adds the release to the reviewed versions, as `gateseal policy add` does. It commits the changed files on the branch `gateseal/tools/main`, named after the branch the job runs on, and opens a pull request. Every pin stays. After the merge, make a version the default with `gateseal policy pin`.
 - **A pull request is already open.** The job replaces its commit and updates its text. gateseal owns the branch, so do not add commits to it.
 - **Every tool is current.** The job changes nothing.
 - **A release cannot be added.** The job leaves it out, and the pull request gives the reason under "Not added". When the job can add no release, it fails, and its log gives each reason.
 
-The job does not change the policy's `node` or a tool's npm `packages`. A tool such as Vitest accepts only packages of its own version, so its new release is not added. Change its version and its `packages` in `policy.toml` together, then run `gateseal policy lock policy`.
+The job does not add these releases:
+
+- **ESLint with presets.** To read the presets, gateseal runs the code of the new release. The job can push to the repository, so it leaves the release out. Review the release, then run `gateseal policy add` for it.
+- **A release that needs other npm packages.** The job does not change the policy's `node` or a tool's npm `packages`. If a package requires a matching tool version, change the version and its `packages` in `policy.toml` together, then run `gateseal policy lock policy`.
 
 ## Test a candidate
 

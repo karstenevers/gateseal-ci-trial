@@ -103,7 +103,7 @@ def evaluate(self, lockfile, program, argument, tool, version):
 
 urllib.request.install_opener(urllib.request.build_opener(Fixtures))
 authoring.Releases.lockfile = lockfile
-authoring.Releases.evaluate = evaluate
+authoring.Releases._evaluate = evaluate
 raise SystemExit(main(sys.argv[2:]))
 """
 

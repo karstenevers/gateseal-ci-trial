@@ -77,7 +77,9 @@ def upstream():
 def registry(monkeypatch):
     """Answer gateseal policy lock from upstream()."""
     fake = upstream()
-    monkeypatch.setattr(authoring, "Releases", lambda git, scratch, rerun: fake)
+    monkeypatch.setattr(
+        authoring, "Releases", lambda git, scratch, rerun, run_code: fake
+    )
     return fake
 
 
@@ -100,7 +102,9 @@ def publish(origin, tag, policy=POLICY):
     (root / "policy.lock").unlink(missing_ok=True)
     with pytest.MonkeyPatch.context() as monkeypatch:
         fake = upstream()
-        monkeypatch.setattr(authoring, "Releases", lambda git, scratch, rerun: fake)
+        monkeypatch.setattr(
+            authoring, "Releases", lambda git, scratch, rerun, run_code: fake
+        )
         authoring.lock(root)
     git(origin, "add", "-A")
     git(origin, "commit", "--allow-empty", "-m", f"Release {tag}")
