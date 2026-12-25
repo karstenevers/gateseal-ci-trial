@@ -1,0 +1,85 @@
+kind = "release-binary"
+stages = ["commit", "run", "ci"]
+scope = "files"
+
+[source]
+repository = "https://github.com/betterleaks/betterleaks"
+tag = "v{version}"
+archive = "betterleaks_{version}_{platform}"
+checksums = "checksums.txt"
+
+[source.platforms]
+linux-arm64 = "linux_arm64.tar.gz"
+linux-x64 = "linux_x64.tar.gz"
+macos-arm64 = "darwin_arm64.tar.gz"
+windows-x64 = "windows_x64.zip"
+
+[configuration]
+format = "toml"
+
+# mise never checks an installed tool again, and a replaced scanner would let
+# secrets through, so each commit compares the installed program with the
+# SHA-256 that policy.lock records.
+[executable]
+name = "betterleaks"
+check_at_commit = true
+
+# Betterleaks redacts only a finding's own secret from the source line that
+# --verbose prints, so a second secret on that line would show. The report
+# prints no source text.
+[files.report]
+extension = "tmpl"
+content = '''
+{{- /* gateseal owns this file; gateseal configure writes it. */ -}}
+{{ range . }}{{ .File }}:{{ .StartLine }}:{{ .StartColumn }}: {{ .RuleID }} ({{ .Description }})
+{{ end }}{{ if . }}Next: Remove each secret, stage the fix, and retry. Rotate any secret that was real.
+{{ end -}}
+'''
+
+[files.history-report]
+extension = "tmpl"
+content = '''
+{{- /* gateseal owns this file; gateseal configure writes it. */ -}}
+{{ range . }}{{ .File }}:{{ .StartLine }}:{{ .StartColumn }}: {{ .RuleID }} ({{ .Description }}) in commit {{ .Commit }}
+{{ end }}{{ if . }}Next: Rotate each secret that was real, because the pushed history holds it. Remove it from the commits that add it before merging.
+{{ end -}}
+'''
+
+# An ignore file that ignores nothing. Without --gitleaks-ignore-path,
+# Betterleaks reads the repository's .gitleaksignore and passes each finding
+# that it lists.
+[files.ignore]
+extension = "txt"
+content = """
+# gateseal owns this file. It lists no finding, so Betterleaks ignores none.
+"""
+
+# --ignore-gitleaks-allow and the ignore file keep inline allow comments and a
+# repository's .gitleaksignore from hiding a finding.
+[hooks.betterleaks]
+name = "Detect secrets with Betterleaks"
+args = [
+  "dir", "--config", "{configuration}",
+  "--gitleaks-ignore-path", "{ignore}", "--ignore-gitleaks-allow",
+  "--redact", "--no-banner", "--no-color",
+  "--report-format", "template", "--report-template", "{report}",
+  "--report-path", "-", "--",
+]
+output = "concise"
+
+# The CI gate puts its revision range at {range}, so the scan reads the
+# commits that range adds. git log -p shows no diff for a merge commit by
+# default, and none for a file whose attributes say -diff or that a textconv or
+# external diff driver rewrites, so each of those would hide a secret from the
+# scan. Betterleaks also reads the ignore file of the folder that it scans, so
+# the scan names the worktree's Git directory, {git-dir}, where no commit can
+# add one.
+[history]
+args = [
+  "git", "--config", "{configuration}",
+  "--gitleaks-ignore-path", "{ignore}", "--ignore-gitleaks-allow",
+  "--redact", "--no-banner", "--no-color",
+  "--report-format", "template", "--report-template", "{history-report}",
+  "--report-path", "-", "--log-opts=--diff-merges=first-parent --text --no-textconv --no-ext-diff --no-color {range}",
+  "{git-dir}",
+]
